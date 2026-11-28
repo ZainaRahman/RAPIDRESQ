@@ -1,0 +1,28 @@
+﻿# Local development profile. Never use in production.
+spring:
+  thymeleaf:
+    cache: false
+  web:
+    resources:
+      cache:
+        period: 0
+  docker:
+    compose:
+      lifecycle-management: start-only
+  datasource:
+    password: ${DB_PASSWORD:rapidresq}
+
+app:
+  jwt:
+    # Development-only fallback secret. JwtService refuses this value when the "prod" profile is active.
+    secret: ${JWT_SECRET:dev-only-insecure-jwt-secret-change-me-0123456789}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8080}
+  seed:
+    # Creates demo accounts/incidents on an empty database. SEED_RESET=true wipes and re-seeds dev data.
+    enabled: ${SEED_DEMO_DATA:true}
+    reset: ${SEED_RESET:false}
+
+logging:
+  level:
+    com.rapidresq: DEBUG
