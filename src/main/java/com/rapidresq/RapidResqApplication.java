@@ -1,13 +1,13 @@
-package org.example.s;
+package com.rapidresq;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class SApplication {
+public class RapidResqApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(SApplication.class, args);
+        SpringApplication.run(RapidResqApplication.class, args);
     }
 
 }
