@@ -1,10 +1,10 @@
-package org.example.s;
+package com.rapidresq;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class SApplicationTests {
+class RapidResqApplicationTests {
 
     @Test
     void contextLoads() {
