@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="RAPIDRESQ - Smart Emergency Response and Rescue Coordination System (demonstration platform)">
+    <meta name="theme-color" content="#070b14">
+    <title>RAPIDRESQ — Emergency Response Coordination</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8.5C4 23 9.2 28.6 16 30c6.8-1.4 12-7 12-14.5V7L16 2Z' fill='%230f1729' stroke='%23ef3b42' stroke-width='2'/%3E%3Cpath d='M7.5 17h5l2-5 3 9 2-4h5' fill='none' stroke='%23ef3b42' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="stylesheet" th:href="@{/css/app.css(v=4)}">
+</head>
+
+<body>
+<div id="root" th:attr="data-view=${view}">
+    <noscript>
+        <p style="padding: 24px; text-align: center;">RAPIDRESQ needs JavaScript enabled in your browser.</p>
+    </noscript>
+</div>
+<script type="module" th:src="@{/js/app.js(v=4)}"></script>
+</body>
+
+</html>
