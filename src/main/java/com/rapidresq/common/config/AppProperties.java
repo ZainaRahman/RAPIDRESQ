@@ -14,13 +14,9 @@ import jakarta.validation.constraints.NotNull;
 @Validated
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(
-        @Valid @NotNull Jwt jwt,
         @Valid @NotNull Cors cors,
         @Valid @NotNull RateLimit rateLimit,
         @Valid @NotNull Seed seed) {
-
-    public record Jwt(String secret, @NotNull Duration expiration, String issuer) {
-    }
 
     public record Cors(List<String> allowedOrigins) {
     }

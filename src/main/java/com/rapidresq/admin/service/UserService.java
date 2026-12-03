@@ -82,7 +82,6 @@ public class UserService {
         user.setRole(request.role());
         user.setTeam(resolveTeam(request.role(), request.teamId()));
         if (previousRole != request.role()) {
-            user.revokeTokens();
             auditService.record(admin, AuditAction.USER_ROLE_CHANGED, AuditEntity.USER, id,
                     details("from", previousRole, "to", request.role()));
         }
@@ -99,9 +98,6 @@ public class UserService {
         }
         if (user.isActive() != active) {
             user.setActive(active);
-            if (!active) {
-                user.revokeTokens();
-            }
             auditService.record(admin, active ? AuditAction.USER_ACTIVATED : AuditAction.USER_DEACTIVATED,
                     AuditEntity.USER, id, null);
         }

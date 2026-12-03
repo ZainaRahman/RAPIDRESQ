@@ -48,10 +48,6 @@ public class User extends BaseEntity {
     @JoinColumn(name = "team_id")
     private RescueTeam team;
 
-    /** Incremented on logout / password change / role change to revoke previously issued JWTs. */
-    @Column(name = "token_version", nullable = false)
-    private int tokenVersion;
-
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
@@ -68,10 +64,6 @@ public class User extends BaseEntity {
 
     public static String normalizeEmail(String email) {
         return email == null ? null : email.trim().toLowerCase();
-    }
-
-    public void revokeTokens() {
-        this.tokenVersion++;
     }
 
     public Long getTeamIdOrNull() {
@@ -132,10 +124,6 @@ public class User extends BaseEntity {
 
     public void setTeam(RescueTeam team) {
         this.team = team;
-    }
-
-    public int getTokenVersion() {
-        return tokenVersion;
     }
 
     public Instant getLastLoginAt() {
