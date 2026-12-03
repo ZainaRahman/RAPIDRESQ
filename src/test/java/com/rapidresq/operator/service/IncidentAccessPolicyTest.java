@@ -41,7 +41,7 @@ class IncidentAccessPolicyTest {
     void operatorActionsOnNewReport() {
         Incident incident = incident(10L, citizen, IncidentStatus.REPORTED);
         assertThat(policy().allowedActions(principal(operator), incident, null))
-                .containsExactlyInAnyOrder(VERIFY, REJECT, ADD_NOTE, CANCEL)
+                .containsExactlyInAnyOrder(VERIFY, REJECT, CANCEL)
                 .doesNotContain(ASSIGN);
     }
 
@@ -66,7 +66,7 @@ class IncidentAccessPolicyTest {
         Assignment active = assignment(3L, incident, team, operator);
         var crew = principal(member(30L, team));
 
-        assertThat(policy().allowedActions(crew, incident, active)).containsExactlyInAnyOrder(ADD_NOTE, ACKNOWLEDGE);
+        assertThat(policy().allowedActions(crew, incident, active)).containsExactly(ACKNOWLEDGE);
         active.acknowledge(java.time.Instant.now());
         assertThat(policy().allowedActions(crew, incident, active)).contains(START);
         active.start(java.time.Instant.now());

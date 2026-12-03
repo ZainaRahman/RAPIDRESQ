@@ -31,9 +31,6 @@ import com.rapidresq.citizen.repository.IncidentRepository;
 import com.rapidresq.citizen.service.priority.PriorityEngine;
 import com.rapidresq.common.config.AppProperties;
 import com.rapidresq.common.event.IncidentReportedEvent;
-import com.rapidresq.operator.entity.IncidentNote;
-import com.rapidresq.operator.entity.NoteType;
-import com.rapidresq.operator.repository.IncidentNoteRepository;
 import com.rapidresq.operator.service.IncidentLifecycleService;
 import com.rapidresq.rescueteam.entity.Assignment;
 import com.rapidresq.rescueteam.entity.RescueTeam;
@@ -61,7 +58,6 @@ public class DevDataSeeder implements ApplicationRunner {
     private final UserRepository userRepository;
     private final RescueTeamRepository teamRepository;
     private final IncidentRepository incidentRepository;
-    private final IncidentNoteRepository noteRepository;
     private final AssignmentRepository assignmentRepository;
     private final IncidentLifecycleService lifecycle;
     private final PriorityEngine priorityEngine;
@@ -72,7 +68,7 @@ public class DevDataSeeder implements ApplicationRunner {
     public DevDataSeeder(AppProperties properties, Environment environment, JdbcTemplate jdbcTemplate,
                          TransactionTemplate transactionTemplate, UserRepository userRepository,
                          RescueTeamRepository teamRepository, IncidentRepository incidentRepository,
-                         IncidentNoteRepository noteRepository, AssignmentRepository assignmentRepository,
+                         AssignmentRepository assignmentRepository,
                          IncidentLifecycleService lifecycle, PriorityEngine priorityEngine, PasswordEncoder passwordEncoder,
                          ApplicationEventPublisher events, Clock clock) {
         this.properties = properties;
@@ -82,7 +78,6 @@ public class DevDataSeeder implements ApplicationRunner {
         this.userRepository = userRepository;
         this.teamRepository = teamRepository;
         this.incidentRepository = incidentRepository;
-        this.noteRepository = noteRepository;
         this.assignmentRepository = assignmentRepository;
         this.lifecycle = lifecycle;
         this.priorityEngine = priorityEngine;
@@ -99,7 +94,7 @@ public class DevDataSeeder implements ApplicationRunner {
         }
         if (properties.seed().reset()) {
             log.warn("SEED_RESET=true: truncating all RAPIDRESQ tables in the development database");
-            jdbcTemplate.execute("TRUNCATE TABLE notifications, audit_logs, incident_notes, incident_status_history, "
+            jdbcTemplate.execute("TRUNCATE TABLE notifications, audit_logs, incident_status_history, "
                     + "assignments, incidents, users, rescue_teams RESTART IDENTITY CASCADE");
         }
         if (userRepository.count() > 0) {
@@ -156,8 +151,6 @@ public class DevDataSeeder implements ApplicationRunner {
         highway.setAvailability(TeamAvailability.AVAILABLE);
         assignmentRepository.flush();
         Assignment second = dispatch(truck, sar, op, ago(now, 7, 2).plusSeconds(920));
-        note(truck, op, NoteType.OPERATIONAL, "Highway Response 7 lacks hydraulic cutters on this shift; reassigned.",
-                ago(now, 7, 2).plusSeconds(930));
         completeFlow(truck, second, sar, sarLead, ago(now, 7, 2).plusSeconds(1000),
                 "Driver extricated and handed to medical services. Ramp cleared after 2 hours.");
 
@@ -202,8 +195,6 @@ public class DevDataSeeder implements ApplicationRunner {
         kitchenAssignment.start(ago(now, 0, 1).plusSeconds(600));
         lifecycle.transitionAt(kitchen, IncidentStatus.IN_PROGRESS, fireLead, "Fire Unit Alpha started the response",
                 ago(now, 0, 1).plusSeconds(600));
-        note(kitchen, fireLead, NoteType.PROGRESS_UPDATE, "On scene. Two crews entering; evacuation of floors 3-5 under way.",
-                ago(now, 0, 1).plusSeconds(900));
         lifecycle.transitionAt(duplicate, IncidentStatus.REJECTED, op, "Duplicate of " + kitchen.getReference(),
                 ago(now, 0, 1).plusSeconds(300));
 
@@ -248,14 +239,12 @@ public class DevDataSeeder implements ApplicationRunner {
         assignment.start(start.plusSeconds(300));
         lifecycle.transitionAt(incident, IncidentStatus.IN_PROGRESS, member, team.getName() + " started the response",
                 start.plusSeconds(300));
-        note(incident, member, NoteType.PROGRESS_UPDATE, "On scene and assessing the situation.", start.plusSeconds(900));
         Instant done = start.plus(Duration.ofMinutes(55));
         assignment.complete(done);
         incident.setResolutionNotes(resolution);
-        note(incident, member, NoteType.RESOLUTION, resolution, done);
         lifecycle.transitionAt(incident, IncidentStatus.RESOLVED, member, "Resolved by " + team.getName(), done);
         team.setAvailability(TeamAvailability.AVAILABLE);
-        // Flush so the partial unique index sees this assignment as completed before the next dispatch.
+        // Flush so this assignment is saved as completed before the next dispatch.
         assignmentRepository.flush();
     }
 
@@ -282,12 +271,6 @@ public class DevDataSeeder implements ApplicationRunner {
         lifecycle.recordCreation(incident, reporter, at);
         events.publishEvent(new IncidentReportedEvent(incident.getId(), reporter.getId()));
         return incident;
-    }
-
-    private void note(Incident incident, User author, NoteType type, String content, Instant at) {
-        IncidentNote note = new IncidentNote(incident, author, type, content);
-        note.setCreatedAt(at);
-        noteRepository.save(note);
     }
 
     private RescueTeam team(String name, TeamType type, String description, String base, String phone,

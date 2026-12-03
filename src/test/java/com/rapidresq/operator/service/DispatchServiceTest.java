@@ -24,7 +24,6 @@ import com.rapidresq.common.event.IncidentAssignedEvent;
 import com.rapidresq.common.exception.BadRequestException;
 import com.rapidresq.common.exception.BusinessRuleException;
 import com.rapidresq.common.exception.ForbiddenOperationException;
-import com.rapidresq.operator.repository.IncidentNoteRepository;
 import com.rapidresq.rescueteam.dto.AssignmentRequests.CreateAssignmentRequest;
 import com.rapidresq.rescueteam.dto.AssignmentResponse;
 import com.rapidresq.rescueteam.entity.Assignment;
@@ -59,8 +58,6 @@ class DispatchServiceTest {
     RescueTeamRepository teamRepository;
     @Mock
     UserRepository userRepository;
-    @Mock
-    IncidentNoteRepository noteRepository;
     @Mock
     IncidentLifecycleService lifecycle;
     @Mock

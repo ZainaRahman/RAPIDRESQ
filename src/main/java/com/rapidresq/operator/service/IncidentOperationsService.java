@@ -3,15 +3,9 @@ package com.rapidresq.operator.service;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.rapidresq.admin.entity.AuditAction;
-import com.rapidresq.admin.entity.AuditEntity;
-import com.rapidresq.admin.entity.Role;
 import com.rapidresq.admin.entity.User;
 import com.rapidresq.admin.repository.UserRepository;
-import com.rapidresq.admin.service.AuditService;
 import com.rapidresq.citizen.dto.IncidentDtos.IncidentDetailResponse;
-import com.rapidresq.citizen.dto.IncidentDtos.NoteRequest;
-import com.rapidresq.citizen.dto.IncidentDtos.NoteResponse;
 import com.rapidresq.citizen.dto.IncidentDtos.StatusChangeRequest;
 import com.rapidresq.citizen.entity.Incident;
 import com.rapidresq.citizen.entity.IncidentStatus;
@@ -22,45 +16,31 @@ import com.rapidresq.common.exception.BusinessRuleException;
 import com.rapidresq.common.exception.ForbiddenOperationException;
 import com.rapidresq.common.exception.ResourceNotFoundException;
 import com.rapidresq.common.security.UserPrincipal;
-import com.rapidresq.operator.entity.IncidentNote;
-import com.rapidresq.operator.entity.NoteType;
-import com.rapidresq.operator.repository.IncidentNoteRepository;
-import com.rapidresq.rescueteam.entity.AssignmentStatus;
-import com.rapidresq.rescueteam.repository.AssignmentRepository;
-
-import static com.rapidresq.admin.service.AuditService.details;
 
 /**
- * Operator side of incidents: verifying, rejecting or cancelling a report, overriding the calculated priority
- * and writing notes. (A citizen may also cancel their own report here, before verification.)
+ * Operator side of incidents: verifying, rejecting or cancelling a report.
+ * (A citizen may also cancel their own report here, before verification.)
  * Dispatch-related transitions (ASSIGNED, IN_PROGRESS, RESOLVED) are only reachable through the assignment workflow.
  */
 @Service
 public class IncidentOperationsService {
 
     private final IncidentRepository incidentRepository;
-    private final IncidentNoteRepository noteRepository;
-    private final AssignmentRepository assignmentRepository;
     private final UserRepository userRepository;
     private final DispatchService dispatchService;
     private final IncidentLifecycleService lifecycle;
     private final IncidentAccessPolicy accessPolicy;
     private final IncidentReportService reportService;
-    private final AuditService auditService;
 
-    public IncidentOperationsService(IncidentRepository incidentRepository, IncidentNoteRepository noteRepository,
-                                     AssignmentRepository assignmentRepository, UserRepository userRepository, DispatchService dispatchService,
-                                     IncidentLifecycleService lifecycle, IncidentAccessPolicy accessPolicy, IncidentReportService reportService,
-                                     AuditService auditService) {
+    public IncidentOperationsService(IncidentRepository incidentRepository, UserRepository userRepository,
+                                     DispatchService dispatchService, IncidentLifecycleService lifecycle,
+                                     IncidentAccessPolicy accessPolicy, IncidentReportService reportService) {
         this.incidentRepository = incidentRepository;
-        this.noteRepository = noteRepository;
-        this.assignmentRepository = assignmentRepository;
         this.userRepository = userRepository;
         this.dispatchService = dispatchService;
         this.lifecycle = lifecycle;
         this.accessPolicy = accessPolicy;
         this.reportService = reportService;
-        this.auditService = auditService;
     }
 
     /** Verify, reject or cancel. */
@@ -114,26 +94,6 @@ public class IncidentOperationsService {
         }
         User actor = userRepository.getReferenceById(principal.id());
         lifecycle.transition(incident, IncidentStatus.CANCELLED, actor, reason);
-    }
-
-    @Transactional
-    public NoteResponse addNote(UserPrincipal principal, Long id, NoteRequest request) {
-        Incident incident = load(id);
-        NoteType type;
-        if (principal.isStaff()) {
-            type = NoteType.OPERATIONAL;
-        } else if (principal.role() == Role.RESCUE_TEAM && principal.teamId() != null
-                && assignmentRepository.findFirstByIncidentIdAndStatusIn(id, AssignmentStatus.ACTIVE)
-                .filter(a -> a.getTeam().getId().equals(principal.teamId())).isPresent()) {
-            type = NoteType.PROGRESS_UPDATE;
-        } else {
-            throw new ForbiddenOperationException("Only operators or the currently assigned team can add notes");
-        }
-        User author = userRepository.getReferenceById(principal.id());
-        IncidentNote note = noteRepository.save(new IncidentNote(incident, author, type, request.content().trim()));
-        auditService.record(principal, AuditAction.INCIDENT_NOTE_ADDED, AuditEntity.INCIDENT, id,
-                details("noteId", note.getId(), "type", type));
-        return NoteResponse.from(note);
     }
 
     private Incident load(Long id) {

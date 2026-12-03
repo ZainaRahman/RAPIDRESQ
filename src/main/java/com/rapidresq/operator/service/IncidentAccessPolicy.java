@@ -25,7 +25,6 @@ public class IncidentAccessPolicy {
     public static final String CANCEL = "CANCEL";
     public static final String ASSIGN = "ASSIGN";
     public static final String REASSIGN = "REASSIGN";
-    public static final String ADD_NOTE = "ADD_NOTE";
     public static final String ACKNOWLEDGE = "ACKNOWLEDGE";
     public static final String START = "START";
     public static final String RESOLVE = "RESOLVE";
@@ -83,14 +82,12 @@ public class IncidentAccessPolicy {
             if (status == IncidentStatus.ASSIGNED || status == IncidentStatus.IN_PROGRESS) {
                 actions.add(REASSIGN);
             }
-            actions.add(ADD_NOTE);
         }
         if (canCancel(principal, incident)) {
             actions.add(CANCEL);
         }
         if (active != null && principal.role() == Role.RESCUE_TEAM
                 && active.getTeam().getId().equals(principal.teamId())) {
-            actions.add(ADD_NOTE);
             switch (active.getStatus()) {
                 case PENDING -> actions.add(ACKNOWLEDGE);
                 case ACKNOWLEDGED -> actions.add(START);

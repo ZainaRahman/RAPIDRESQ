@@ -21,7 +21,6 @@ import com.rapidresq.citizen.entity.IncidentStatus;
 import com.rapidresq.citizen.repository.IncidentRepository;
 import com.rapidresq.common.event.AssignmentAcknowledgedEvent;
 import com.rapidresq.common.exception.ForbiddenOperationException;
-import com.rapidresq.operator.repository.IncidentNoteRepository;
 import com.rapidresq.operator.service.IncidentLifecycleService;
 import com.rapidresq.rescueteam.entity.Assignment;
 import com.rapidresq.rescueteam.entity.AssignmentStatus;
@@ -56,8 +55,6 @@ class AssignmentServiceTest {
     @Mock
     UserRepository userRepository;
     @Mock
-    IncidentNoteRepository noteRepository;
-    @Mock
     IncidentLifecycleService lifecycle;
     @Mock
     AuditService auditService;
@@ -72,7 +69,7 @@ class AssignmentServiceTest {
     @BeforeEach
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-03-01T12:00:00Z"), ZoneOffset.UTC);
-        service = new AssignmentService(assignmentRepository, teamRepository, userRepository, noteRepository,
+        service = new AssignmentService(assignmentRepository, teamRepository, userRepository,
                 lifecycle, auditService, events, clock);
     }
 
@@ -124,7 +121,6 @@ class AssignmentServiceTest {
         assertThat(assigned.getAvailability()).isEqualTo(TeamAvailability.AVAILABLE);
         assertThat(incident.getResolutionNotes()).isEqualTo("Fire extinguished, scene safe.");
         verify(lifecycle).transition(eq(incident), eq(IncidentStatus.RESOLVED), eq(crew), anyString());
-        verify(noteRepository).save(any());
     }
 
     @Test

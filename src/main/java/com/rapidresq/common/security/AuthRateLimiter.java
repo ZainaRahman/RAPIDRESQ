@@ -33,17 +33,22 @@ public class AuthRateLimiter {
         this.clock = clock;
     }
 
-    /** Throws {@link RateLimitExceededException} when the key has exhausted its attempts in the window. */
-    public void assertAllowed(String key) {
+    /** True while the key still has attempts left in the current window. */
+    public boolean isAllowed(String key) {
         Deque<Instant> deque = attempts.get(key);
         if (deque == null) {
-            return;
+            return true;
         }
         synchronized (deque) {
             prune(deque);
-            if (deque.size() >= maxAttempts) {
-                throw new RateLimitExceededException();
-            }
+            return deque.size() < maxAttempts;
+        }
+    }
+
+    /** Throws {@link RateLimitExceededException} when the key has exhausted its attempts in the window. */
+    public void assertAllowed(String key) {
+        if (!isAllowed(key)) {
+            throw new RateLimitExceededException();
         }
     }
 

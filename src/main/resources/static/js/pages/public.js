@@ -1,4 +1,5 @@
 /* Landing page, sign-in and sign-up (public pages). */
+import { authApi, csrf } from '../api.js';
 import { icon } from '../icons.js';
 import {
     CATEGORY_ICON, CATEGORY_LABEL, EMAIL_RE, PHONE_RE, ROLES, ROLE_LABEL, button, buttonClasses, esc, field,
@@ -27,7 +28,7 @@ const CAPABILITIES = [
     ['bell-ring', 'In-app notifications', 'Reporters and teams are informed at each lifecycle step.'],
     ['history', 'Complete audit trail', 'Append-only history of status changes, dispatches and admin actions.'],
     ['truck', 'Team availability', 'Live availability prevents assigning teams that are busy or off duty.'],
-    ['lock', 'Secure by design', 'JWT sessions, BCrypt hashing, validated input and server-side authorization.'],
+    ['lock', 'Secure by design', 'Session sign-in, BCrypt hashing, CSRF protection and server-side authorization.'],
 ];
 
 const PREVIEW = [
@@ -139,19 +140,37 @@ function roleSelector(legend, value, lockedRoles = [], lockedHint = '') {
     }).join('')}</div>${lockedRoles.length && lockedHint ? `<p class="locked-hint">${esc(lockedHint)}</p>` : ''}</fieldset>`;
 }
 
+/** The message to show after Spring Security sends the browser back to /login. */
+function loginMessage(search) {
+    const actual = ROLE_LABEL[search.get('actual')];
+    if (search.get('error') === 'role' && actual) {
+        return inlineAlert('red', esc(`This account is registered as ${actual}. Select "${actual}" to sign in.`));
+    }
+    if (search.get('error') === 'locked') {
+        return inlineAlert('red', 'Too many sign-in attempts. Please wait a few minutes.');
+    }
+    if (search.has('error')) return inlineAlert('red', 'Invalid email or password.');
+    if (search.has('logout')) return inlineAlert('green', 'You have been signed out.');
+    if (search.has('expired')) return inlineAlert('amber', 'Your session ended. Please sign in again.');
+    return '';
+}
+
+/**
+ * The sign-in form is a normal HTML form posted to /login. Spring Security checks the password,
+ * starts the session and redirects to the dashboard (or back here with ?error).
+ */
 export function loginPage(ctx) {
     if (ctx.user) {
-        ctx.navigate(ctx.takeReturnTo() ?? '/app/dashboard', { replace: true });
+        ctx.navigate('/app/dashboard', { replace: true });
         return;
     }
     const roleParam = ctx.search.get('role');
     let role = ROLES.includes(roleParam) ? roleParam : 'CITIZEN';
-    const message = ctx.sessionMessage();
 
     ctx.root.innerHTML = authLayout(`Sign in as ${esc(ROLE_LABEL[role])}`, 'Choose your account type, then enter your credentials.', `
-    <form novalidate class="space-y-4" data-form>
-      ${message ? inlineAlert('amber', esc(message)) : ''}
-      <div data-error></div>
+    <form method="post" action="/login" novalidate class="space-y-4" data-form>
+      <input type="hidden" name="_csrf" value="${esc(csrf().token)}">
+      <div data-error>${loginMessage(ctx.search)}</div>
       ${roleSelector('I am signing in as', role)}
       ${field({ label: 'Email', id: 'email', required: true, control: '<input id="email" name="email" type="email" class="input" autocomplete="email">' })}
       ${field({ label: 'Password', id: 'password', required: true, control: passwordInput('password', 'password', 'current-password') })}
@@ -180,26 +199,16 @@ export function loginPage(ctx) {
         updateRole();
     });
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = form.email.value.trim();
-        const password = form.password.value;
+    form.addEventListener('submit', (e) => {
         const ok = showErrors(form, {
-            email: EMAIL_RE.test(email) ? '' : 'Enter a valid email address',
-            password: password ? '' : 'Password is required',
+            email: EMAIL_RE.test(form.email.value.trim()) ? '' : 'Enter a valid email address',
+            password: form.password.value ? '' : 'Password is required',
         });
-        if (!ok) return;
-        form.querySelector('[data-error]').innerHTML = '';
-        ctx.clearSessionMessage();
-        const restore = setBusy(form.querySelector('[type=submit]'));
-        try {
-            await ctx.login(email, password, role);
-            ctx.navigate(ctx.takeReturnTo() ?? '/app/dashboard', { replace: true });
-        } catch (err) {
-            restore();
-            const text = err.code === 'RATE_LIMITED' ? 'Too many sign-in attempts. Please wait a few minutes.' : err.message;
-            form.querySelector('[data-error]').innerHTML = inlineAlert('red', esc(text));
+        if (!ok) {
+            e.preventDefault(); // stay on the page and show the field errors
+            return;
         }
+        setBusy(form.querySelector('[type=submit]')); // the browser now posts the form to /login
     });
 }
 
@@ -244,8 +253,8 @@ export function registerPage(ctx) {
         form.querySelector('[data-error]').innerHTML = '';
         const restore = setBusy(form.querySelector('[type=submit]'));
         try {
-            await ctx.register({ fullName: v.fullName, email: v.email, password: v.password, phone: v.phone || undefined });
-            ctx.navigate('/app/dashboard', { replace: true });
+            await authApi.register({ fullName: v.fullName, email: v.email, password: v.password, phone: v.phone || undefined });
+            authApi.login(v.email, v.password, 'CITIZEN'); // sign the new citizen in straight away
         } catch (err) {
             restore();
             if (err.code === 'EMAIL_IN_USE') {

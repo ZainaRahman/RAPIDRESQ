@@ -13,7 +13,7 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 @Configuration
 public class OpenApiConfig {
 
-    private static final String BEARER = "bearerAuth";
+    private static final String BASIC = "basicAuth";
 
     @Bean
     public OpenAPI rapidResqOpenApi() {
@@ -24,10 +24,10 @@ public class OpenApiConfig {
                         .description("Smart Emergency Response and Rescue Coordination System. "
                                 + "Demonstration platform - not connected to real emergency services.")
                         .license(new License().name("Academic use")))
-                .components(new Components().addSecuritySchemes(BEARER, new SecurityScheme()
+                // REST clients authenticate with HTTP Basic (email + password); browsers use the session.
+                .components(new Components().addSecuritySchemes(BASIC, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
-                        .scheme("bearer")
-                        .bearerFormat("JWT")))
-                .addSecurityItem(new SecurityRequirement().addList(BEARER));
+                        .scheme("basic")))
+                .addSecurityItem(new SecurityRequirement().addList(BASIC));
     }
 }

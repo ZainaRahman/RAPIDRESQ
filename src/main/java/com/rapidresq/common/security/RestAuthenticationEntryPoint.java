@@ -14,7 +14,7 @@ import com.rapidresq.common.exception.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-
+/** Answers unauthenticated API requests with a JSON 401 instead of redirecting to the sign-in page. */
 @Component
 public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
@@ -27,16 +27,10 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException authException) throws IOException {
-        Object error = request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE);
-        String code = "UNAUTHENTICATED";
-        String message = "Authentication is required to access this resource.";
-        if (error instanceof JwtAuthenticationFilter.AuthError authError) {
-            code = authError.name();
-            message = authError.message();
-        }
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), ApiError.of(401, "Unauthorized", code, message,
+        objectMapper.writeValue(response.getOutputStream(), ApiError.of(401, "Unauthorized", "UNAUTHENTICATED",
+                "Sign in, or send HTTP Basic credentials, to access this resource.",
                 request.getRequestURI()));
     }
 }

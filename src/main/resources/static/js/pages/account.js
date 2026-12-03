@@ -116,7 +116,7 @@ function userEditor(user, onSaved) {
             ? field({ label: 'Team', id: 'u-team', required: true, control: `<select id="u-team" class="select"><option value="">Select a team</option>${teams.map((t) => `<option value="${Number(t.id)}"${String(t.id) === teamValue ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` })
             : '';
         form.querySelector('[data-role-warning]').innerHTML = !isNew && roleSelect.value !== u.role
-            ? inlineAlert('amber', 'Changing the role signs this user out of all sessions.') : '';
+            ? inlineAlert('amber', 'The new role takes effect the next time this user signs in.') : '';
     };
     roleSelect.addEventListener('change', renderTeamField);
     teamApi.list().then((list) => { teams = list; renderTeamField(); }).catch(() => renderTeamField());
@@ -161,7 +161,7 @@ function userEditor(user, onSaved) {
 const ACTIONS = [
     'USER_REGISTERED', 'LOGIN_SUCCEEDED', 'LOGIN_FAILED', 'LOGOUT', 'PASSWORD_CHANGED', 'PROFILE_UPDATED',
     'USER_CREATED', 'USER_UPDATED', 'USER_ROLE_CHANGED', 'USER_ACTIVATED', 'USER_DEACTIVATED',
-    'INCIDENT_CREATED', 'INCIDENT_STATUS_CHANGED', 'INCIDENT_NOTE_ADDED',
+    'INCIDENT_CREATED', 'INCIDENT_STATUS_CHANGED',
     'ASSIGNMENT_CREATED', 'ASSIGNMENT_REASSIGNED', 'ASSIGNMENT_ACKNOWLEDGED', 'ASSIGNMENT_STARTED',
     'ASSIGNMENT_COMPLETED', 'ASSIGNMENT_RELEASED', 'TEAM_CREATED', 'TEAM_UPDATED', 'TEAM_AVAILABILITY_CHANGED',
     'TEAM_DEACTIVATED',
@@ -299,7 +299,7 @@ export function profilePage(ctx) {
         ${button('Save profile', { type: 'submit', iconName: 'save' })}
       </form>
     </section>
-    <section class="card">${cardHeader({ title: 'Change password', subtitle: 'Other signed-in sessions will be signed out.', iconName: 'key-round' })}
+    <section class="card">${cardHeader({ title: 'Change password', iconName: 'key-round' })}
       <form class="card-pad space-y-4" novalidate data-password>
         <div data-error></div>
         ${field({ label: 'Current password', id: 'pw-current', required: true, control: passwordInput('pw-current', 'currentPassword', 'current-password') })}
@@ -349,8 +349,7 @@ export function profilePage(ctx) {
         pwForm.querySelector('[data-error]').innerHTML = '';
         const restore = setBusy(pwForm.querySelector('[type=submit]'));
         try {
-            const response = await profileApi.changePassword({ currentPassword, newPassword });
-            ctx.applyAuth(response);
+            await profileApi.changePassword({ currentPassword, newPassword });
             pwForm.reset();
             toast.success('Password changed');
         } catch (err) {

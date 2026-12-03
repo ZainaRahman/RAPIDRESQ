@@ -23,9 +23,6 @@ import com.rapidresq.common.exception.ForbiddenOperationException;
 import com.rapidresq.common.exception.ResourceNotFoundException;
 import com.rapidresq.common.security.UserPrincipal;
 import com.rapidresq.common.web.PageResponse;
-import com.rapidresq.operator.entity.IncidentNote;
-import com.rapidresq.operator.entity.NoteType;
-import com.rapidresq.operator.repository.IncidentNoteRepository;
 import com.rapidresq.operator.service.IncidentLifecycleService;
 import com.rapidresq.rescueteam.dto.AssignmentResponse;
 import com.rapidresq.rescueteam.entity.Assignment;
@@ -43,19 +40,17 @@ public class AssignmentService {
     private final AssignmentRepository assignmentRepository;
     private final RescueTeamRepository teamRepository;
     private final UserRepository userRepository;
-    private final IncidentNoteRepository noteRepository;
     private final IncidentLifecycleService lifecycle;
     private final AuditService auditService;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public AssignmentService(AssignmentRepository assignmentRepository, RescueTeamRepository teamRepository,
-                             UserRepository userRepository, IncidentNoteRepository noteRepository, IncidentLifecycleService lifecycle,
+                             UserRepository userRepository, IncidentLifecycleService lifecycle,
                              AuditService auditService, ApplicationEventPublisher events, Clock clock) {
         this.assignmentRepository = assignmentRepository;
         this.teamRepository = teamRepository;
         this.userRepository = userRepository;
-        this.noteRepository = noteRepository;
         this.lifecycle = lifecycle;
         this.auditService = auditService;
         this.events = events;
@@ -92,9 +87,7 @@ public class AssignmentService {
         assignment.complete(now);
         Incident incident = assignment.getIncident();
         User actor = userRepository.getReferenceById(principal.id());
-        String notes = resolutionNotes.trim();
-        incident.setResolutionNotes(notes);
-        noteRepository.save(new IncidentNote(incident, actor, NoteType.RESOLUTION, notes));
+        incident.setResolutionNotes(resolutionNotes.trim());
         lifecycle.transition(incident, IncidentStatus.RESOLVED, actor, "Resolved by " + assignment.getTeam().getName());
         RescueTeam team = teamRepository.findByIdForUpdate(assignment.getTeam().getId()).orElseThrow();
         team.setAvailability(TeamAvailability.AVAILABLE);

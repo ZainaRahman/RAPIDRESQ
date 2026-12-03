@@ -12,15 +12,12 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      # Schema is owned by Flyway; Hibernate only validates that entities match it.
-      ddl-auto: validate
+      # Hibernate creates and updates the tables from the entity classes (no SQL migration files).
+      ddl-auto: update
     properties:
       hibernate:
         jdbc:
           time_zone: UTC
-  flyway:
-    enabled: true
-    locations: classpath:db/migration
   jackson:
     deserialization:
       # Mass-assignment protection: reject request bodies containing fields the DTO does not declare.
@@ -30,6 +27,10 @@ spring:
 
 server:
   port: ${PORT:8080}
+  servlet:
+    session:
+      # Signed-in browser sessions end after 60 minutes without activity.
+      timeout: ${SESSION_TIMEOUT:60m}
   # Set to "native" or "framework" only when running behind a trusted reverse proxy.
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   error:
@@ -62,10 +63,6 @@ springdoc:
     path: /v3/api-docs
 
 app:
-  jwt:
-    secret: ${JWT_SECRET:}
-    expiration: ${JWT_EXPIRATION:PT60M}
-    issuer: rapidresq
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:8080}
   rate-limit:

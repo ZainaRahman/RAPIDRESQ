@@ -1,4 +1,4 @@
-package com.rapidresq.it;
+package com.rapidresq.integration;
 
 import java.util.Map;
 
@@ -16,17 +16,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** End-to-end incident lifecycle through the REST API against PostgreSQL. */
-class IncidentLifecycleIT extends AbstractIntegrationTest {
+/** End-to-end incident lifecycle through the REST API, against PostgreSQL. */
+class IncidentLifecycleL1Test extends Layer1TestSupport {
 
     @Test
     void fullLifecycleFromReportToResolution() throws Exception {
         RescueTeam team = createTeam("Fire Unit IT");
-        createUser("operator@it.local", Role.OPERATOR, null);
-        createUser("crew@it.local", Role.RESCUE_TEAM, team);
+        String operator = createUser("operator@it.local", Role.OPERATOR);
+        String crew = createUser("crew@it.local", Role.RESCUE_TEAM, team);
         String citizen = registerCitizen("citizen@it.local");
-        String operator = login("operator@it.local");
-        String crew = login("crew@it.local");
 
         // 1. Citizen reports: server computes priority (15 + 25 + 30 + 8 + 5 = 83 -> CRITICAL)
         long id = createIncident(citizen, "Warehouse fire");
@@ -39,11 +37,11 @@ class IncidentLifecycleIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.allowedActions.length()").value(0));
 
         // 2. Operator verifies and dispatches
-        perform(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"))
+        send(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("VERIFIED"))
                 .andExpect(jsonPath("$.priorityAssessment.factors.length()").value(5));
-        MvcResult assigned = perform(post("/api/v1/assignments"), operator,
+        MvcResult assigned = send(post("/api/v1/assignments"), operator,
                 Map.of("incidentId", id, "teamId", team.getId(), "note", "Approach from north gate"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
@@ -52,23 +50,21 @@ class IncidentLifecycleIT extends AbstractIntegrationTest {
         assertThat(teamRepository.findById(team.getId()).orElseThrow().getAvailability())
                 .isEqualTo(TeamAvailability.DISPATCHED);
 
-        // 3. Rescue team acknowledges, starts and adds a progress update
-        perform(post("/api/v1/assignments/" + assignmentId + "/acknowledge"), crew, null)
+        // 3. Rescue team acknowledges and starts the response
+        send(post("/api/v1/assignments/" + assignmentId + "/acknowledge"), crew, null)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACKNOWLEDGED"));
-        perform(post("/api/v1/assignments/" + assignmentId + "/start"), crew, null)
+        send(post("/api/v1/assignments/" + assignmentId + "/start"), crew, null)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.incidentStatus").value("IN_PROGRESS"));
-        perform(post("/api/v1/incidents/" + id + "/notes"), crew, Map.of("content", "Two hose lines deployed"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.type").value("PROGRESS_UPDATE"));
 
         // 4. Rescue team resolves
-        perform(post("/api/v1/assignments/" + assignmentId + "/resolve"), crew,
+        send(post("/api/v1/assignments/" + assignmentId + "/resolve"), crew,
                 Map.of("resolutionNotes", "Fire extinguished, building handed over to owner."))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));
 
         MvcResult detail = getAs("/api/v1/incidents/" + id, citizen).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RESOLVED"))
                 .andExpect(jsonPath("$.resolutionNotes").value("Fire extinguished, building handed over to owner."))
-                .andExpect(jsonPath("$.notes").doesNotExist())
+                .andExpect(jsonPath("$.assignments").doesNotExist())
                 .andReturn();
         JsonNode history = read(detail).get("statusHistory");
         assertThat(history).extracting(h -> h.get("toStatus").asText())
@@ -92,21 +88,20 @@ class IncidentLifecycleIT extends AbstractIntegrationTest {
         String bob = registerCitizen("bob@it.local");
         long report = createIncident(alice, "Unverified report");
 
-        mvc.perform(delete("/api/v1/incidents/" + report).header("Authorization", "Bearer " + alice))
+        send(delete("/api/v1/incidents/" + report), alice, null)
                 .andExpect(status().isNoContent());
         getAs("/api/v1/incidents/" + report, alice)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
 
         long anotherReport = createIncident(alice, "Another report");
-        mvc.perform(delete("/api/v1/incidents/" + anotherReport).header("Authorization", "Bearer " + bob))
+        send(delete("/api/v1/incidents/" + anotherReport), bob, null)
                 .andExpect(status().isForbidden());
 
-        createUser("operator@it.local", Role.OPERATOR, null);
-        String operator = login("operator@it.local");
-        perform(post("/api/v1/incidents/" + anotherReport + "/status"), operator, Map.of("status", "VERIFIED"))
+        String operator = createUser("operator@it.local", Role.OPERATOR);
+        send(post("/api/v1/incidents/" + anotherReport + "/status"), operator, Map.of("status", "VERIFIED"))
                 .andExpect(status().isOk());
-        mvc.perform(delete("/api/v1/incidents/" + anotherReport).header("Authorization", "Bearer " + alice))
+        send(delete("/api/v1/incidents/" + anotherReport), alice, null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("REPORT_CANNOT_BE_CANCELLED"));
     }
@@ -115,17 +110,16 @@ class IncidentLifecycleIT extends AbstractIntegrationTest {
     void reassignmentKeepsHistoryAndFreesPreviousTeam() throws Exception {
         RescueTeam first = createTeam("Team One");
         RescueTeam second = createTeam("Team Two");
-        createUser("operator@it.local", Role.OPERATOR, null);
-        String operator = login("operator@it.local");
+        String operator = createUser("operator@it.local", Role.OPERATOR);
         long id = createIncident(operator, "Chemical spill");
-        perform(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"));
-        perform(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", first.getId()))
+        send(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"));
+        send(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", first.getId()))
                 .andExpect(status().isCreated());
 
-        perform(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", second.getId()))
+        send(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", second.getId()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("REASSIGN_REASON_REQUIRED"));
-        perform(post("/api/v1/assignments"), operator,
+        send(post("/api/v1/assignments"), operator,
                 Map.of("incidentId", id, "teamId", second.getId(), "reassignReason", "Hazmat specialists required"))
                 .andExpect(status().isCreated());
 
@@ -142,12 +136,11 @@ class IncidentLifecycleIT extends AbstractIntegrationTest {
         RescueTeam team = createTeam("Busy Team");
         team.setAvailability(TeamAvailability.OFF_DUTY);
         teamRepository.save(team);
-        createUser("operator@it.local", Role.OPERATOR, null);
-        String operator = login("operator@it.local");
+        String operator = createUser("operator@it.local", Role.OPERATOR);
         long id = createIncident(operator, "Car crash");
-        perform(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"));
+        send(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"));
 
-        perform(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", team.getId()))
+        send(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", team.getId()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("TEAM_UNAVAILABLE"));
     }
@@ -155,52 +148,49 @@ class IncidentLifecycleIT extends AbstractIntegrationTest {
     @Test
     void dispatchedTeamCannotTakeSecondIncident() throws Exception {
         RescueTeam team = createTeam("Single Team");
-        createUser("operator@it.local", Role.OPERATOR, null);
-        String operator = login("operator@it.local");
+        String operator = createUser("operator@it.local", Role.OPERATOR);
         long a = createIncident(operator, "Incident A");
         long b = createIncident(operator, "Incident B");
         for (long id : new long[] { a, b }) {
-            perform(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"));
+            send(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"));
         }
-        perform(post("/api/v1/assignments"), operator, Map.of("incidentId", a, "teamId", team.getId()))
+        send(post("/api/v1/assignments"), operator, Map.of("incidentId", a, "teamId", team.getId()))
                 .andExpect(status().isCreated());
-        perform(post("/api/v1/assignments"), operator, Map.of("incidentId", b, "teamId", team.getId()))
+        send(post("/api/v1/assignments"), operator, Map.of("incidentId", b, "teamId", team.getId()))
                 .andExpect(status().isConflict());
     }
 
     @Test
     void invalidTransitionsAreRejected() throws Exception {
-        createUser("operator@it.local", Role.OPERATOR, null);
-        String operator = login("operator@it.local");
+        String operator = createUser("operator@it.local", Role.OPERATOR);
         long id = createIncident(operator, "Gas leak");
 
         // Cannot assign before verification
         RescueTeam team = createTeam("Gas Team");
-        perform(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", team.getId()))
+        send(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", team.getId()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INCIDENT_NOT_ASSIGNABLE"));
         // Dispatch statuses cannot be set directly
-        perform(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "RESOLVED"))
+        send(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "RESOLVED"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("USE_ASSIGNMENT_WORKFLOW"));
         // Terminal states are final
-        perform(post("/api/v1/incidents/" + id + "/status"), operator,
+        send(post("/api/v1/incidents/" + id + "/status"), operator,
                 Map.of("status", "REJECTED", "reason", "Prank call confirmed"))
                 .andExpect(status().isOk());
-        perform(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"))
+        send(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATUS_TRANSITION"));
     }
 
     @Test
     void searchFiltersAndPaginatesInTheDatabase() throws Exception {
-        createUser("operator@it.local", Role.OPERATOR, null);
-        String operator = login("operator@it.local");
+        String operator = createUser("operator@it.local", Role.OPERATOR);
         for (int i = 0; i < 5; i++) {
             createIncident(operator, "Fire number " + i);
         }
         long verified = createIncident(operator, "Verified flood report");
-        perform(post("/api/v1/incidents/" + verified + "/status"), operator, Map.of("status", "VERIFIED"));
+        send(post("/api/v1/incidents/" + verified + "/status"), operator, Map.of("status", "VERIFIED"));
 
         getAs("/api/v1/incidents?size=2&page=1&sort=createdAt,asc", operator).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
@@ -215,20 +205,9 @@ class IncidentLifecycleIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void historyTablesAreAppendOnly() throws Exception {
-        createUser("operator@it.local", Role.OPERATOR, null);
-        login("operator@it.local");
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("delete from audit_logs"))
-                .hasMessageContaining("append-only");
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("update audit_logs set action = 'LOGOUT'"))
-                .hasMessageContaining("append-only");
-    }
-
-    @Test
     void dashboardsReflectDatabaseState() throws Exception {
         createTeam("Dash Team");
-        createUser("operator@it.local", Role.OPERATOR, null);
-        String operator = login("operator@it.local");
+        String operator = createUser("operator@it.local", Role.OPERATOR);
         String citizen = registerCitizen("dash@it.local");
         createIncident(citizen, "Dashboard fire");
 
