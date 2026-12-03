@@ -17,22 +17,7 @@ import static com.rapidresq.citizen.entity.IncidentStatus.REPORTED;
 import static com.rapidresq.citizen.entity.IncidentStatus.RESOLVED;
 import static com.rapidresq.citizen.entity.IncidentStatus.VERIFIED;
 
-/**
- * Single source of truth for which incident lifecycle transitions are structurally valid.
- * <pre>
- * REPORTED ──► VERIFIED ──► ASSIGNED ──► IN_PROGRESS ──► RESOLVED
- *    │            │            │  ▲           │
- *    ├► REJECTED ◄┘            │  └───────────┘ (reassignment)
- *    └► CANCELLED ◄────────────┴──────────────┘
- * </pre>
- * Who may perform a transition is decided separately by the services (authorization).
- * <p>
- * <b>Singleton pattern</b> (implemented manually, as in the lab manual): the transition table is one fixed set of
- * rules, so exactly one instance exists. The constructor is private and {@link #getInstance()} is the global access
- * point. {@code getInstance()} is {@code synchronized} because the web server handles requests on many threads; the
- * lab's unsynchronised lazy check could otherwise create two instances. Spring receives this same instance through
- * {@code DesignPatternConfig}, so services still get it by constructor injection.
- */
+
 public final class IncidentStateMachine {
 
     private static IncidentStateMachine instance = null;

@@ -1,0 +1,25 @@
+app:
+  jwt:
+    secret: test-only-jwt-secret-for-integration-tests-0123456789
+    expiration: PT15M
+  cors:
+    allowed-origins: http://localhost:8080
+  rate-limit:
+
+    max-attempts: 1000
+    window: PT1M
+  seed:
+    enabled: false
+  dashboard:
+    cache-ttl: PT0S
+
+spring:
+  docker:
+    compose:
+      enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.rapidresq: INFO
+    org.testcontainers: INFO
