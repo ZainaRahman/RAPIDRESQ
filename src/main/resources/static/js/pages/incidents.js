@@ -61,7 +61,6 @@ export function reportIncidentPage(ctx) {
           <li><span class="n">3.</span> The nearest suitable rescue team is dispatched.</li>
           <li><span class="n">4.</span> You receive a notification at every step.</li>
         </ol></section>
-      <section class="card card-pad warn-card"><h2 class="card-title">Life in danger?</h2><p class="mt-2 text-sm" style="color:var(--ink-300)">This is a demonstration system. Always call your local emergency number first when lives are at risk.</p></section>
     </aside>
   </div>`;
 
