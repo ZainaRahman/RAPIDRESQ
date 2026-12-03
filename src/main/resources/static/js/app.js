@@ -199,15 +199,13 @@ function roleChip() {
     return `<div class="role-chip"><span class="live-led" aria-hidden="true"></span>${esc(ROLE_LABEL[state.user.role])} console</div>`;
 }
 
-const sidebarNote = '<div class="sidebar-note"><strong>Demo platform</strong>Not connected to emergency services. Call your local emergency number in a real emergency.</div>';
-
 function mountShell() {
     if (state.shell && state.shell.dataset.role === state.user.role && root.contains(state.shell)) return;
     const shell = document.createElement('div');
     shell.className = 'shell';
     shell.dataset.role = state.user.role;
     shell.innerHTML = `<a href="#main" class="skip-link" data-skip>Skip to content</a>
-    <aside class="sidebar"><div class="sidebar-brand"><a href="/app/dashboard" aria-label="RAPIDRESQ dashboard">${logo()}</a></div>${roleChip()}<div class="sidebar-scroll scrollbar-thin">${navLinks()}</div>${sidebarNote}</aside>
+    <aside class="sidebar"><div class="sidebar-brand"><a href="/app/dashboard" aria-label="RAPIDRESQ dashboard">${logo()}</a></div>${roleChip()}<div class="sidebar-scroll scrollbar-thin">${navLinks()}</div></aside>
     <div data-drawer hidden></div>
     <div class="with-sidebar">
       <header class="topbar">
@@ -264,7 +262,7 @@ function updateShell(path) {
 function openDrawer() {
     const holder = state.shell.querySelector('[data-drawer]');
     holder.hidden = false;
-    holder.innerHTML = `<div class="drawer" role="dialog" aria-modal="true" aria-label="Navigation"><button type="button" class="drawer-backdrop" data-close-drawer aria-label="Close navigation"></button><aside class="drawer-panel"><div class="drawer-head">${logo()}<button type="button" class="icon-btn" data-close-drawer aria-label="Close navigation">${icon('x', 20)}</button></div>${roleChip()}<div class="sidebar-scroll">${navLinks()}</div>${sidebarNote}</aside></div>`;
+    holder.innerHTML = `<div class="drawer" role="dialog" aria-modal="true" aria-label="Navigation"><button type="button" class="drawer-backdrop" data-close-drawer aria-label="Close navigation"></button><aside class="drawer-panel"><div class="drawer-head">${logo()}<button type="button" class="icon-btn" data-close-drawer aria-label="Close navigation">${icon('x', 20)}</button></div>${roleChip()}<div class="sidebar-scroll">${navLinks()}</div></aside></div>`;
     const path = location.pathname;
     holder.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', path === a.dataset.nav || path.startsWith(`${a.dataset.nav}/`)));
     holder.querySelectorAll('[data-close-drawer]').forEach((b) => b.addEventListener('click', closeDrawer));
