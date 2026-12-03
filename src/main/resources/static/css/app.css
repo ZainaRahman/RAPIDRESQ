@@ -595,14 +595,6 @@ input[type='date'] { color-scheme: dark; }
 .alert-green { border-color: rgb(47 191 113 / 0.4); background: rgb(47 191 113 / 0.1); }
 .alert a { font-weight: 600; text-decoration: underline; }
 
-.safety {
-    font-size: 12px;
-    line-height: 1.625;
-    color: var(--ink-400);
-}
-
-.safety strong { color: var(--warn-300); }
-
 /* ------------------------------------------------------------- Pagination */
 
 .pagination {
@@ -1101,13 +1093,11 @@ dialog.modal::backdrop {
 .auth-card h1 { font-family: var(--font-display); font-size: 24px; line-height: 32px; font-weight: 600; color: var(--white); }
 .auth-sub { margin: 4px 0 24px; font-size: 14px; line-height: 20px; color: var(--ink-400); }
 .auth-foot { margin-top: 24px; text-align: center; font-size: 14px; color: var(--ink-400); }
-.auth-main > .safety { margin-top: 24px; text-align: center; }
 .locked-hint { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--ink-500); }
 
 /* --------------------------------------------------------------- Landing */
 
 .landing { min-height: 100vh; background: var(--ink-950); color: var(--ink-100); }
-.demo-banner { border-bottom: 1px solid rgb(245 165 36 / 0.3); background: rgb(245 165 36 / 0.1); padding: 8px 16px; text-align: center; font-size: 12px; line-height: 16px; }
 .wrap { margin: 0 auto; max-width: 1280px; padding-left: 16px; padding-right: 16px; }
 .landing-head { display: flex; align-items: center; justify-content: space-between; padding-top: 20px; padding-bottom: 20px; }
 .landing-nav { display: flex; align-items: center; gap: 8px; }
@@ -1195,7 +1185,6 @@ dialog.modal::backdrop {
 .landing-foot { border-top: 1px solid var(--ink-800); }
 .landing-foot .wrap { display: flex; flex-direction: column; gap: 16px; padding-top: 32px; padding-bottom: 32px; font-size: 14px; color: var(--ink-500); }
 .landing-foot .logo { opacity: 0.8; }
-.landing-foot p { max-width: 42rem; font-size: 12px; line-height: 1.625; }
 
 /* ------------------------------------------------------ Feature pieces */
 
@@ -1307,8 +1296,7 @@ dialog.modal::backdrop {
 .aside-steps .n { font-family: var(--font-mono); color: var(--signal-300); }
 .warn-card { border-color: rgb(245 165 36 / 0.3); background: rgb(245 165 36 / 0.05); }
 .warn-card h2 { color: var(--warn-300); }
-.report-foot { display: flex; flex-direction: column-reverse; gap: 12px; border-top: 1px solid var(--ink-700); padding-top: 20px; }
-.report-foot .safety { max-width: 28rem; }
+.report-foot { display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--ink-700); padding-top: 20px; }
 .coords { display: grid; gap: 16px; }
 .people .input { max-width: 100%; }
 
@@ -1345,7 +1333,7 @@ dialog.modal::backdrop {
     .coords { grid-template-columns: 1fr 1fr auto; align-items: end; }
     .coords .btn { margin-bottom: 22px; }
     .people .input { max-width: 160px; }
-    .report-foot { flex-direction: row; align-items: center; justify-content: space-between; }
+    .report-foot { align-items: center; }
     .report-card { padding: 24px; }
     .avail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -3,7 +3,7 @@ import { authApi, csrf } from '../api.js';
 import { icon } from '../icons.js';
 import {
     CATEGORY_ICON, CATEGORY_LABEL, EMAIL_RE, PHONE_RE, ROLES, ROLE_LABEL, button, buttonClasses, esc, field,
-    inlineAlert, logo, passwordInput, passwordProblem, priorityBadge, safetyNotice, setBusy, showErrors,
+    inlineAlert, logo, passwordInput, passwordProblem, priorityBadge, setBusy, showErrors,
     wirePasswordToggles,
 } from '../ui.js';
 
@@ -40,7 +40,6 @@ const PREVIEW = [
 
 export function landingPage(ctx) {
     ctx.root.innerHTML = `<div class="landing">
-    <div class="demo-banner"><strong>Demonstration platform.</strong> Not connected to real emergency services — in a real emergency, call your local emergency number.</div>
     <header class="wrap landing-head">${logo()}
       <nav aria-label="Primary" class="landing-nav">
         <a href="#workflow" class="anchor">How it works</a>
@@ -102,7 +101,6 @@ export function landingPage(ctx) {
     </section>
 
     <footer class="landing-foot"><div class="wrap">${logo()}
-      <p>RAPIDRESQ is an academic demonstration (CSE 3220 Software Engineering &amp; Project Management). It does not contact police, fire, ambulance or any other emergency service. Seeded accounts and incidents are fictional demo data. In an emergency, call your local emergency number.</p>
     </div></footer>
   </div>`;
 }
@@ -113,7 +111,6 @@ function authLayout(title, subtitle, body) {
     return `<div class="auth"><div class="bg-grid auth-grid" aria-hidden="true"></div>
     <main class="auth-main"><a href="/" class="auth-logo" aria-label="RAPIDRESQ home">${logo()}</a>
       <div class="auth-card"><h1 data-title>${title}</h1><p class="auth-sub">${subtitle}</p>${body}</div>
-      ${safetyNotice()}
     </main></div>`;
 }
 

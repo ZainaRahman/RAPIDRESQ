@@ -227,11 +227,6 @@ export function logo(compact = false, extra = '') {
     return `<span class="logo ${extra}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8.5C4 23 9.2 28.6 16 30c6.8-1.4 12-7 12-14.5V7L16 2Z" fill="#0e1627" stroke="#ef3b42" stroke-width="2"/><path d="M7.5 17h5l2-5 3 9 2-4h5" fill="none" stroke="#ff5a5f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${compact ? '' : '<span class="logo-word">RAPID<span>RESQ</span></span>'}</span>`;
 }
 
-/** Persistent, honest disclaimer: this is not a real emergency service. */
-export function safetyNotice(extra = '') {
-    return `<p class="safety ${extra}"><strong>Demonstration platform.</strong> RAPIDRESQ is not connected to real emergency services. In a real emergency, call your local emergency number immediately.</p>`;
-}
-
 /* --------------------------------------------------------- Form controls */
 
 export function field({ label, id, control, required = false, hint = '' }) {

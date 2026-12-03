@@ -5,7 +5,7 @@ import {
     CATEGORIES, CATEGORY_ICON, CATEGORY_LABEL, PRIORITIES, RECOMMENDED_TEAM_TYPES, SEVERITIES, STATUSES,
     STATUS_LABEL, TEAM_TYPE_LABEL, URGENCIES, assignmentBadge, availabilityBadge, button, buttonClasses, cardHeader,
     categoryIcon, errorState, esc, field, formatDateTime, humanize, incidentList, inlineAlert, linkButton,
-    openModal, options, pageHeader, pagination, priorityBadge, rail, reference, safetyNotice, setBusy, showErrors,
+    openModal, options, pageHeader, pagination, priorityBadge, rail, reference, setBusy, showErrors,
     spinner, statusBadge, statusTimeline, timeAgo, toast,
 } from '../ui.js';
 
@@ -50,7 +50,7 @@ export function reportIncidentPage(ctx) {
           ${button('Use my location', { variant: 'secondary', iconName: 'crosshair', attrs: 'data-locate' })}
         </div>
         <div class="people">${field({ label: 'People affected', id: 'peopleAffected', hint: 'Leave empty if unknown', control: '<input id="peopleAffected" name="peopleAffected" inputmode="numeric" class="input">' })}</div>
-        <div class="report-foot">${safetyNotice()}${button('Submit report', { type: 'submit', variant: 'danger', size: 'lg', iconName: 'send' })}</div>
+        <div class="report-foot">${button('Submit report', { type: 'submit', variant: 'danger', size: 'lg', iconName: 'send' })}</div>
       </form>
     </section>
     <aside class="space-y-4">
