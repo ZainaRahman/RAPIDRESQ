@@ -2,7 +2,7 @@
 import { assignmentApi, errorMessage, incidentApi, teamApi } from '../api.js';
 import { icon } from '../icons.js';
 import {
-    CATEGORIES, CATEGORY_ICON, CATEGORY_LABEL, PRIORITIES, RECOMMENDED_TEAM_TYPES, ROLE_LABEL, SEVERITIES, STATUSES,
+    CATEGORIES, CATEGORY_ICON, CATEGORY_LABEL, PRIORITIES, RECOMMENDED_TEAM_TYPES, SEVERITIES, STATUSES,
     STATUS_LABEL, TEAM_TYPE_LABEL, URGENCIES, assignmentBadge, availabilityBadge, button, buttonClasses, cardHeader,
     categoryIcon, errorState, esc, field, formatDateTime, humanize, incidentList, inlineAlert, linkButton,
     openModal, options, pageHeader, pagination, priorityBadge, rail, reference, safetyNotice, setBusy, showErrors,
@@ -268,7 +268,6 @@ function detail(label, iconName, inner) {
 export function incidentDetailPage(ctx) {
     const id = Number(ctx.params[0]);
     let data = null;
-    let noteDraft = '';
 
     const fail = (error) => {
         const msg = error.status === 403 ? 'You do not have access to this incident.'
@@ -312,7 +311,7 @@ export function incidentDetailPage(ctx) {
     function draw() {
         const can = (a) => data.allowedActions.includes(a);
         const active = data.activeAssignment;
-        const hasActions = data.allowedActions.some((a) => a !== 'ADD_NOTE');
+        const hasActions = data.allowedActions.length > 0;
         const actions = [
             can('VERIFY') && button('Verify', { iconName: 'shield-check', attrs: 'data-act="verify"' }),
             can('ASSIGN') && button('Assign team', { variant: 'danger', iconName: 'radio', attrs: 'data-act="assign"' }),
@@ -326,11 +325,6 @@ export function incidentDetailPage(ctx) {
 
         const coords = data.latitude != null && data.longitude != null
             ? `<a href="https://www.openstreetmap.org/?mlat=${Number(data.latitude)}&mlon=${Number(data.longitude)}#map=17/${Number(data.latitude)}/${Number(data.longitude)}" target="_blank" rel="noreferrer noopener">${Number(data.latitude).toFixed(5)}, ${Number(data.longitude).toFixed(5)} ${icon('external-link', 12)}<span class="sr-only">(opens map in new tab)</span></a>` : '';
-
-        const notes = data.notes;
-        const notesCard = notes === null ? '' : `<section class="card">${cardHeader({ title: 'Operational notes', subtitle: 'Visible to operators and the assigned team only', iconName: 'sticky-note' })}
-      <ul class="divide">${notes.length === 0 ? '<li class="empty-line-left">No notes yet.</li>' : notes.map((n) => `<li class="note-item"><div class="note-meta"><span class="who">${esc(n.authorName)}</span><span>${esc(ROLE_LABEL[n.authorRole] ?? humanize(n.authorRole))}</span><span class="tag">${esc(humanize(n.type))}</span><time datetime="${esc(n.createdAt)}">${esc(timeAgo(n.createdAt))}</time></div><p>${esc(n.content)}</p></li>`).join('')}</ul>
-      ${can('ADD_NOTE') ? `<div class="note-form"><label for="note" class="sr-only">New note</label><textarea id="note" rows="2" maxlength="2000" class="textarea" placeholder="Add an operational note or progress update…">${esc(noteDraft)}</textarea><div class="note-actions">${button('Add note', { variant: 'secondary', size: 'sm', iconName: 'message-square-plus', attrs: 'data-add-note', disabled: noteDraft.trim().length < 2 })}</div></div>` : ''}</section>`;
 
         const dispatch = data.assignments === null ? '' : `<section class="card">${cardHeader({ title: 'Dispatch history', iconName: 'radio' })}${data.assignments.length === 0 ? '<p class="empty-line-left">No team has been dispatched yet.</p>' : `<ul class="divide">${data.assignments.map((a) => `<li class="dispatch-item"><div class="row-wrap"><span class="team">${esc(a.teamName)}</span>${assignmentBadge(a.status)}</div><p class="meta">Dispatched ${esc(formatDateTime(a.assignedAt))} by ${esc(a.assignedByName)}${a.acknowledgedAt ? ` · acknowledged ${esc(timeAgo(a.acknowledgedAt))}` : ''}${a.startedAt ? ` · on scene ${esc(timeAgo(a.startedAt))}` : ''}${a.completedAt ? ` · completed ${esc(timeAgo(a.completedAt))}` : ''}</p>${a.dispatchNote ? `<p class="note">Note: ${esc(a.dispatchNote)}</p>` : ''}${a.releaseReason ? `<p class="warn">${esc(a.releaseReason)}</p>` : ''}</li>`).join('')}</ul>`}</section>`;
 
@@ -362,7 +356,6 @@ export function incidentDetailPage(ctx) {
           ${data.statusReason && (data.status === 'REJECTED' || data.status === 'CANCELLED') ? inlineAlert('amber', `<strong>${esc(humanize(data.status))}:</strong> ${esc(data.statusReason)}`) : ''}
           ${data.resolutionNotes ? inlineAlert('green', `<strong>Resolution:</strong> ${esc(data.resolutionNotes)}`) : ''}
         </div></section>
-        ${notesCard}
         ${dispatch}
       </div>
       <div class="space-y-6">
@@ -372,31 +365,9 @@ export function incidentDetailPage(ctx) {
     </div>`;
     }
 
-    ctx.root.addEventListener('input', (e) => {
-        if (e.target.id !== 'note') return;
-        noteDraft = e.target.value;
-        const btn = ctx.root.querySelector('[data-add-note]');
-        if (btn) btn.disabled = noteDraft.trim().length < 2;
-    });
-
     ctx.root.addEventListener('click', async (e) => {
         if (e.target.closest('[data-retry]')) { load(); return; }
         if (e.target.closest('[data-refresh]')) { load(); return; }
-        const addNote = e.target.closest('[data-add-note]');
-        if (addNote) {
-            if (noteDraft.trim().length < 2) return;
-            const restore = setBusy(addNote);
-            try {
-                await incidentApi.addNote(id, noteDraft.trim());
-                noteDraft = '';
-                toast.success('Note added');
-                await load();
-            } catch (err) {
-                restore();
-                toast.error(errorMessage(err));
-            }
-            return;
-        }
         const btn = e.target.closest('[data-act]');
         if (!btn || !data) return;
         const active = data.activeAssignment;

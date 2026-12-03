@@ -3,7 +3,7 @@
  * Real authorization is enforced by the backend on every request; hiding a page here is a
  * usability feature, not a security control.
  */
-import { authApi, notificationApi, onSessionInvalid, tokenStore } from './api.js';
+import { authApi, notificationApi, onSessionInvalid } from './api.js';
 import { icon } from './icons.js';
 import {
     ROLE_LABEL, buttonClasses, emptyState, esc, logo, spinner, timeAgo, toast,
@@ -16,16 +16,8 @@ import { auditLogPage, notificationsPage, profilePage, usersPage } from './pages
 
 const root = document.getElementById('root');
 
-const SESSION_MESSAGES = {
-    TOKEN_EXPIRED: 'Your session expired. Please sign in again.',
-    TOKEN_REVOKED: 'You were signed out (session revoked). Please sign in again.',
-    TOKEN_INVALID: 'Your session is no longer valid. Please sign in again.',
-};
-
 const state = {
     user: null,
-    sessionMessage: null,
-    returnTo: null,
     shell: null,
     cleanups: [],
 };
@@ -125,25 +117,6 @@ function context(container, params = []) {
             state.user = user;
             refreshShellUser();
         },
-        applyAuth(response) {
-            tokenStore.set(response.accessToken);
-            state.user = response.user;
-            state.sessionMessage = null;
-            refreshShellUser();
-        },
-        login: async (email, password, role) => {
-            const response = await authApi.login(email, password, role);
-            context(container).applyAuth(response);
-            return response.user;
-        },
-        register: async (body) => {
-            const response = await authApi.register(body);
-            context(container).applyAuth(response);
-            return response.user;
-        },
-        sessionMessage: () => state.sessionMessage,
-        clearSessionMessage: () => { state.sessionMessage = null; },
-        takeReturnTo: () => { const to = state.returnTo; state.returnTo = null; return to; },
     };
 }
 
@@ -165,8 +138,8 @@ function render() {
 
     if (path === '/app' || path.startsWith('/app/')) {
         if (!state.user) {
-            state.returnTo = location.pathname + location.search;
-            navigate('/login', { replace: true });
+            // The server already redirects signed-out visitors; this covers a session that ended meanwhile.
+            location.assign('/login');
             return;
         }
         const sub = path.replace(/^\/app\/?/, '');
@@ -324,12 +297,9 @@ function openProfileMenu(menu) {
     pop.innerHTML = `<div class="popover-head"><p class="name">${esc(state.user.fullName)}</p><p class="email">${esc(state.user.email)}</p></div>
     <a href="/app/profile" class="menu-item">${icon('user-circle-2', 16)} Profile &amp; security</a>
     <button type="button" class="menu-item danger" data-logout>${icon('log-out', 16)} Sign out</button>`;
-    pop.querySelector('[data-logout]').addEventListener('click', async () => {
+    pop.querySelector('[data-logout]').addEventListener('click', () => {
         closeMenus();
-        try { await authApi.logout(); } catch { /* token may already be invalid */ }
-        tokenStore.clear();
-        state.user = null;
-        navigate('/login', { replace: true });
+        authApi.logout(); // posts the sign-out form; Spring ends the session and opens /login?logout
     });
     menu.appendChild(pop);
 }
@@ -381,23 +351,20 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('popstate', render);
 
-onSessionInvalid((code) => {
+/** The session ended (timeout or sign-out in another tab): reload the sign-in page with a message. */
+onSessionInvalid(() => {
     state.user = null;
-    state.sessionMessage = SESSION_MESSAGES[code] ?? 'Please sign in again.';
     if (location.pathname.startsWith('/app')) {
-        state.returnTo = location.pathname + location.search;
-        navigate('/login', { replace: true });
+        location.assign('/login?expired');
     }
 });
 
 async function start() {
-    root.innerHTML = spinner('Restoring session');
-    if (tokenStore.get()) {
-        try {
-            state.user = await authApi.me();
-        } catch {
-            tokenStore.clear();
-        }
+    root.innerHTML = spinner('Loading');
+    try {
+        state.user = await authApi.me();
+    } catch {
+        state.user = null; // not signed in
     }
     render();
 }

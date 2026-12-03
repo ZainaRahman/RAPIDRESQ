@@ -1,23 +1,30 @@
 /*
- * Single HTTP client for the whole app: bearer token injection and normalised errors,
- * so every screen handles failures the same way.
+ * Single HTTP client for the whole app. The browser is signed in through a session cookie, which it sends
+ * automatically; every request that changes data also carries the page's CSRF token.
  */
 const API_BASE = '/api/v1';
-const TOKEN_KEY = 'rapidresq.token';
-const SESSION_CODES = new Set(['TOKEN_EXPIRED', 'TOKEN_INVALID', 'TOKEN_REVOKED', 'UNAUTHENTICATED']);
 
-// Stored in sessionStorage (cleared when the tab closes).
-export const tokenStore = {
-    get() {
-        try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
-    },
-    set(token) {
-        try { sessionStorage.setItem(TOKEN_KEY, token); } catch { /* session will not survive reloads */ }
-    },
-    clear() {
-        try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* ignore */ }
-    },
-};
+/** The CSRF token Spring printed into the page (see index.html). */
+export function csrf() {
+    const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.getAttribute('content') ?? '';
+    return { header: meta('_csrf_header') || 'X-CSRF-TOKEN', token: meta('_csrf') };
+}
+
+/** Posts a real HTML form (used for sign-in and sign-out, which Spring Security handles itself). */
+export function submitForm(action, fields) {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = action;
+    Object.entries({ ...fields, _csrf: csrf().token }).forEach(([name, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        form.appendChild(input);
+    });
+    document.body.appendChild(form);
+    form.submit();
+}
 
 export class ApiError extends Error {
     constructor(status, code, message, fieldErrors = []) {
@@ -49,8 +56,10 @@ function queryString(params = {}) {
 
 async function request(method, path, { body, params } = {}) {
     const headers = { Accept: 'application/json' };
-    const token = tokenStore.get();
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (method !== 'GET') {
+        const { header, token } = csrf();
+        headers[header] = token;
+    }
     if (body !== undefined) headers['Content-Type'] = 'application/json';
 
     const controller = new AbortController();
@@ -72,9 +81,8 @@ async function request(method, path, { body, params } = {}) {
     const data = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
         const code = data?.code ?? `HTTP_${response.status}`;
-        if (response.status === 401 && SESSION_CODES.has(code) && tokenStore.get()) {
-            tokenStore.clear();
-            sessionListener?.(code);
+        if (response.status === 401) {
+            sessionListener?.();
         }
         throw new ApiError(response.status, code, data?.message ?? 'The request failed. Please try again.', data?.fieldErrors ?? []);
     }
@@ -96,11 +104,11 @@ export function errorMessage(error) {
 }
 
 export const authApi = {
-    /** `role` is the account type chosen on the sign-in page; the server verifies it against the account. */
-    login: (email, password, role) => post('/auth/login', { email, password, role }),
     register: (body) => post('/auth/register', body),
-    logout: () => post('/auth/logout'),
     me: () => get('/auth/me'),
+    /** `role` is the account type picked on the sign-in page; the server checks it against the account. */
+    login: (email, password, role) => submitForm('/login', { email, password, role }),
+    logout: () => submitForm('/logout', {}),
 };
 
 export const profileApi = {
@@ -113,7 +121,6 @@ export const incidentApi = {
     get: (id) => get(`/incidents/${id}`),
     create: (body) => post('/incidents', body),
     changeStatus: (id, status, reason) => post(`/incidents/${id}/status`, { status, reason }),
-    addNote: (id, content) => post(`/incidents/${id}/notes`, { content }),
 };
 
 export const assignmentApi = {
