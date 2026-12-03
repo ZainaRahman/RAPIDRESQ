@@ -34,8 +34,6 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-rapidresq}
       DB_USERNAME: ${POSTGRES_USER:-rapidresq}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
-      JWT_EXPIRATION: ${JWT_EXPIRATION:-PT60M}
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       SEED_RESET: ${SEED_RESET:-false}
       FORWARD_HEADERS_STRATEGY: native
