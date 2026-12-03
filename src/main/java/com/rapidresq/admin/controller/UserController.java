@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.rapidresq.admin.dto.UserDtos.AuthResponse;
 import com.rapidresq.admin.dto.UserDtos.ChangePasswordRequest;
 import com.rapidresq.admin.dto.UserDtos.CreateUserRequest;
 import com.rapidresq.admin.dto.UserDtos.UpdateProfileRequest;
@@ -64,8 +63,8 @@ public class UserController {
     }
 
     @PutMapping("/me/password")
-    @Operation(summary = "Change own password (revokes other sessions)")
-    public AuthResponse changePassword(@AuthenticationPrincipal UserPrincipal principal,
+    @Operation(summary = "Change own password")
+    public UserResponse changePassword(@AuthenticationPrincipal UserPrincipal principal,
                                        @Valid @RequestBody ChangePasswordRequest request) {
         return authService.changePassword(principal, request);
     }

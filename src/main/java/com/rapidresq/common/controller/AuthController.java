@@ -9,8 +9,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.rapidresq.admin.dto.UserDtos.AuthResponse;
-import com.rapidresq.admin.dto.UserDtos.LoginRequest;
 import com.rapidresq.admin.dto.UserDtos.RegisterRequest;
 import com.rapidresq.admin.dto.UserDtos.UserResponse;
 import com.rapidresq.common.security.ClientIp;
@@ -23,9 +21,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+/**
+ * Sign-in and sign-out are handled by Spring Security itself (POST /login and POST /logout);
+ * this controller only covers registration and "who am I".
+ */
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Authentication", description = "Registration, login and session management")
+@Tag(name = "Authentication", description = "Registration and the current user")
 public class AuthController {
 
     private final AuthService authService;
@@ -37,27 +39,13 @@ public class AuthController {
     @PostMapping("/register")
     @SecurityRequirements
     @Operation(summary = "Register a citizen account", description = "Public registration always creates a CITIZEN.")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request,
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request,
                                                  HttpServletRequest http) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request, ClientIp.of(http)));
     }
 
-    @PostMapping("/login")
-    @SecurityRequirements
-    @Operation(summary = "Authenticate and receive a JWT access token")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        return authService.login(request, ClientIp.of(http));
-    }
-
-    @PostMapping("/logout")
-    @Operation(summary = "Revoke all access tokens of the current user")
-    public ResponseEntity<Void> logout(@AuthenticationPrincipal UserPrincipal principal) {
-        authService.logout(principal);
-        return ResponseEntity.noContent().build();
-    }
-
     @GetMapping("/me")
-    @Operation(summary = "Current authenticated user")
+    @Operation(summary = "The signed-in user")
     public UserResponse me(@AuthenticationPrincipal UserPrincipal principal) {
         return authService.me(principal);
     }

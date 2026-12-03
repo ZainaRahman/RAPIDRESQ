@@ -30,12 +30,6 @@ public final class UserDtos {
     }
 
 
-    public record LoginRequest(@NotBlank @Email String email, @NotBlank @Size(max = 72) String password, Role role) {
-    }
-
-    public record AuthResponse(String accessToken, String tokenType, Instant expiresAt, UserResponse user) {
-    }
-
     public record UpdateProfileRequest(
             @NotBlank @Size(min = 2, max = 100) String fullName,
             @Pattern(regexp = PHONE_REGEX, message = "Phone number is invalid") String phone) {
