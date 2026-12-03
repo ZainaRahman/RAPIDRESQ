@@ -4,7 +4,8 @@ spring:
   profiles:
     default: dev
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/rapidresq}
+    # Either a full DB_URL (jdbc:postgresql://host:5432/name), or host, port and name separately (used on Render).
+    url: ${DB_URL:jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:rapidresq}}
     username: ${DB_USERNAME:rapidresq}
     password: ${DB_PASSWORD:}
     hikari:
@@ -71,6 +72,11 @@ app:
   seed:
     enabled: false
     reset: false
+  # First administrator, created on start-up while no administrator exists (see AdminBootstrap).
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    name: ${ADMIN_NAME:System Administrator}
   dashboard:
 
     cache-ttl: ${DASHBOARD_CACHE_TTL:PT10S}

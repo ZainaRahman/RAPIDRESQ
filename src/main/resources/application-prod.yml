@@ -4,13 +4,13 @@ spring:
     compose:
       enabled: false
   datasource:
-    url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
 app:
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    # On Render the site's own address is used when CORS_ALLOWED_ORIGINS is not set.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:${RENDER_EXTERNAL_URL:}}
   seed:
     enabled: false
     reset: false

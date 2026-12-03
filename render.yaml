@@ -1,0 +1,59 @@
+# Render Blueprint: creates the RAPIDRESQ web service and its PostgreSQL database.
+# On Render: New -> Blueprint -> pick this repository. Render asks for the values marked "sync: false".
+# Hibernate creates the tables on the first start; no SQL files are needed.
+
+databases:
+  - name: rapidresq-db
+    databaseName: rapidresq
+    user: rapidresq
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: rapidresq
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    envVars:
+      # Database connection (filled in by Render from the database above)
+      - key: DATABASE_HOST
+        fromDatabase:
+          name: rapidresq-db
+          property: host
+      - key: DATABASE_PORT
+        fromDatabase:
+          name: rapidresq-db
+          property: port
+      - key: DATABASE_NAME
+        fromDatabase:
+          name: rapidresq-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: rapidresq-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: rapidresq-db
+          property: password
+
+      # "prod" starts with an empty database and no demo accounts.
+      # Use "dev" instead for a demo with the sample accounts and incidents.
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # First administrator account, created on the first start (password: 8-72 characters, a letter and a digit).
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+      # Render serves the site over HTTPS through a proxy: use its forwarded headers for redirects and cookies.
+      - key: FORWARD_HEADERS_STRATEGY
+        value: native
+      # Keep Java inside the memory of a small instance.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=75
