@@ -17,7 +17,6 @@ import com.rapidresq.admin.service.AuditService;
 import com.rapidresq.citizen.dto.IncidentDtos.CreateIncidentRequest;
 import com.rapidresq.citizen.dto.IncidentDtos.IncidentDetailResponse;
 import com.rapidresq.citizen.dto.IncidentDtos.IncidentSummaryResponse;
-import com.rapidresq.citizen.dto.IncidentDtos.NoteResponse;
 import com.rapidresq.citizen.dto.IncidentDtos.ReporterInfo;
 import com.rapidresq.citizen.dto.IncidentDtos.StatusHistoryResponse;
 import com.rapidresq.citizen.dto.IncidentSearchCriteria;
@@ -32,7 +31,6 @@ import com.rapidresq.common.exception.ForbiddenOperationException;
 import com.rapidresq.common.exception.ResourceNotFoundException;
 import com.rapidresq.common.security.UserPrincipal;
 import com.rapidresq.common.web.PageResponse;
-import com.rapidresq.operator.repository.IncidentNoteRepository;
 import com.rapidresq.operator.repository.IncidentStatusHistoryRepository;
 import com.rapidresq.operator.service.IncidentAccessPolicy;
 import com.rapidresq.operator.service.IncidentLifecycleService;
@@ -44,7 +42,7 @@ import static com.rapidresq.admin.service.AuditService.details;
 
 /**
  * Citizen side of incidents: reporting an emergency, searching the reports a caller may see, and building
- * the per-viewer incident detail. Operator actions (verify, reject, priority, notes) live in
+ * the per-viewer incident detail. Operator actions (verify, reject, cancel) live in
  * {@code operator.service.IncidentOperationsService}.
  */
 @Service
@@ -52,7 +50,6 @@ public class IncidentReportService {
 
     private final IncidentRepository incidentRepository;
     private final IncidentStatusHistoryRepository historyRepository;
-    private final IncidentNoteRepository noteRepository;
     private final AssignmentRepository assignmentRepository;
     private final UserRepository userRepository;
     private final PriorityEngine priorityEngine;
@@ -63,13 +60,11 @@ public class IncidentReportService {
     private final Clock clock;
 
     public IncidentReportService(IncidentRepository incidentRepository,
-                                 IncidentStatusHistoryRepository historyRepository, IncidentNoteRepository noteRepository,
-                                 AssignmentRepository assignmentRepository, UserRepository userRepository, PriorityEngine priorityEngine,
+                                 IncidentStatusHistoryRepository historyRepository, AssignmentRepository assignmentRepository, UserRepository userRepository, PriorityEngine priorityEngine,
                                  IncidentLifecycleService lifecycle, IncidentAccessPolicy accessPolicy, AuditService auditService,
                                  ApplicationEventPublisher events, Clock clock) {
         this.incidentRepository = incidentRepository;
         this.historyRepository = historyRepository;
-        this.noteRepository = noteRepository;
         this.assignmentRepository = assignmentRepository;
         this.userRepository = userRepository;
         this.priorityEngine = priorityEngine;
@@ -117,7 +112,7 @@ public class IncidentReportService {
     }
 
     /**
-     * Builds the incident view for this caller. Internal details (notes, dispatch history, priority breakdown)
+     * Builds the incident view for this caller. Internal details (dispatch history, priority breakdown)
      * are filled only for staff and the assigned team; citizens receive {@code null} for them.
      */
     public IncidentDetailResponse toDetail(UserPrincipal principal, Incident incident) {
@@ -126,13 +121,10 @@ public class IncidentReportService {
         List<StatusHistoryResponse> history = historyRepository
                 .findByIncidentIdOrderByChangedAtAscIdAsc(incident.getId()).stream()
                 .map(StatusHistoryResponse::from).toList();
-        List<NoteResponse> notes = null;
         List<AssignmentResponse> assignments = null;
         PriorityAssessment assessment = null;
         Assignment active = null;
         if (operational) {
-            notes = noteRepository.findByIncidentIdOrderByCreatedAtAscIdAsc(incident.getId()).stream()
-                    .map(NoteResponse::from).toList();
             List<Assignment> all = incident.getId() == null ? List.of()
                     : assignmentRepository.findByIncidentIdOrderByAssignedAtDescIdDesc(incident.getId());
             assignments = all.stream().map(AssignmentResponse::from).toList();
@@ -151,7 +143,7 @@ public class IncidentReportService {
                 incident.getAssignedTeam() == null ? null : incident.getAssignedTeam().getId(),
                 incident.getAssignedTeam() == null ? null : incident.getAssignedTeam().getName(),
                 incident.getCreatedAt(), incident.getUpdatedAt(), incident.getVerifiedAt(), incident.getResolvedAt(),
-                assessment, history, notes, assignments, active == null ? null : AssignmentResponse.from(active),
+                assessment, history, assignments, active == null ? null : AssignmentResponse.from(active),
                 accessPolicy.allowedActions(principal, incident, active));
     }
 

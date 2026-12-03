@@ -14,6 +14,7 @@ public enum AuditAction {
     USER_DEACTIVATED,
     INCIDENT_CREATED,
     INCIDENT_STATUS_CHANGED,
+    /** No longer recorded (operational notes were removed); kept so older audit entries still load. */
     INCIDENT_NOTE_ADDED,
     ASSIGNMENT_CREATED,
     ASSIGNMENT_REASSIGNED,

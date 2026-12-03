@@ -10,9 +10,7 @@ import com.rapidresq.citizen.entity.IncidentStatus;
 import com.rapidresq.citizen.entity.PriorityLevel;
 import com.rapidresq.citizen.entity.Severity;
 import com.rapidresq.citizen.entity.Urgency;
-import com.rapidresq.operator.entity.IncidentNote;
 import com.rapidresq.operator.entity.IncidentStatusHistory;
-import com.rapidresq.operator.entity.NoteType;
 import com.rapidresq.rescueteam.dto.AssignmentResponse;
 
 import jakarta.validation.constraints.DecimalMax;
@@ -43,9 +41,6 @@ public final class IncidentDtos {
     public record StatusChangeRequest(@NotNull IncidentStatus status, @Size(max = 500) String reason) {
     }
 
-    public record NoteRequest(@NotBlank @Size(min = 2, max = 2000) String content) {
-    }
-
     public record IncidentSummaryResponse(Long id, String reference, IncidentCategory category, String title,
                                           String address, Severity severity, Urgency urgency, Integer peopleAffected, PriorityLevel priority,
                                           int priorityScore, IncidentStatus status, String reporterName,
@@ -73,15 +68,6 @@ public final class IncidentDtos {
         }
     }
 
-    public record NoteResponse(Long id, NoteType type, String content, Long authorId, String authorName,
-                               Role authorRole, Instant createdAt) {
-
-        public static NoteResponse from(IncidentNote n) {
-            return new NoteResponse(n.getId(), n.getType(), n.getContent(), n.getAuthor().getId(),
-                    n.getAuthor().getFullName(), n.getAuthor().getRole(), n.getCreatedAt());
-        }
-    }
-
     public record IncidentDetailResponse(
             Long id, String reference, IncidentCategory category, String title, String description,
             String address, Double latitude, Double longitude, Severity severity, Urgency urgency,
@@ -90,7 +76,7 @@ public final class IncidentDtos {
             String resolutionNotes, ReporterInfo reporter, Long assignedTeamId, String assignedTeamName,
             Instant createdAt, Instant updatedAt, Instant verifiedAt, Instant resolvedAt,
             PriorityAssessment priorityAssessment, List<StatusHistoryResponse> statusHistory,
-            List<NoteResponse> notes, List<AssignmentResponse> assignments, AssignmentResponse activeAssignment,
+            List<AssignmentResponse> assignments, AssignmentResponse activeAssignment,
             List<String> allowedActions) {
     }
 }
