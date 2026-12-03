@@ -113,8 +113,10 @@ public class SecurityConfig {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(
                                 "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
                                         + "script-src 'self'; object-src 'none'; frame-ancestors 'none'"))
+                        // Location is allowed for our own pages only ("Use my location" on the report form);
+                        // camera and microphone stay blocked.
                         .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy",
-                                "camera=(), microphone=(), geolocation=()")));
+                                "camera=(), microphone=(), geolocation=(self)")));
         return http.build();
     }
 
