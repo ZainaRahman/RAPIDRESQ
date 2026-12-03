@@ -1,0 +1,14 @@
+target/
+.git/
+.idea/
+.vscode/
+*.iml
+*.log
+.env
+.env.*
+docs/
+.github/
+backend/
+compose.yaml
+README.md
+COMMIT_PLAN.md
