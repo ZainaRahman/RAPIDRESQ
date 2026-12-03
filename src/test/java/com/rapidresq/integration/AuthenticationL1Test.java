@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -97,6 +98,16 @@ class AuthenticationL1Test extends Layer1TestSupport {
         assertThat(signIn("gone@example.com", PASSWORD, "CITIZEN").getResponse().getRedirectedUrl())
                 .startsWith("/login?error");
         getAs("/api/v1/auth/me", "gone@example.com").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void pagesAllowOwnLocationButBlockCameraAndMicrophone() throws Exception {
+        // "Use my location" on the report form needs geolocation=(self); camera and microphone stay off.
+        mvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().exists("Content-Security-Policy"));
     }
 
     @Test

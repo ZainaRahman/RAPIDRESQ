@@ -49,6 +49,7 @@ export function reportIncidentPage(ctx) {
           ${field({ label: 'Longitude', id: 'longitude', hint: 'Optional', control: '<input id="longitude" name="longitude" inputmode="decimal" class="input">' })}
           ${button('Use my location', { variant: 'secondary', iconName: 'crosshair', attrs: 'data-locate' })}
         </div>
+        <p class="field-hint" data-locate-status aria-live="polite" hidden></p>
         <div class="people">${field({ label: 'People affected', id: 'peopleAffected', hint: 'Leave empty if unknown', control: '<input id="peopleAffected" name="peopleAffected" inputmode="numeric" class="input">' })}</div>
         <div class="report-foot">${button('Submit report', { type: 'submit', variant: 'danger', size: 'lg', iconName: 'send' })}</div>
       </form>
@@ -71,20 +72,49 @@ export function reportIncidentPage(ctx) {
         form.querySelectorAll(`[data-choice="${group}"]`).forEach((l) => l.classList.toggle('selected', l.querySelector('input').checked));
     });
 
+    /*
+     * "Use my location": the browser's built-in Geolocation API (navigator.geolocation).
+     * No outside service or API key is involved; the browser asks the user for permission first.
+     */
+    const locateStatus = form.querySelector('[data-locate-status]');
+    const showLocateStatus = (text) => {
+        locateStatus.textContent = text;
+        locateStatus.hidden = !text;
+    };
+    const LOCATION_ERRORS = {
+        1: 'Location permission was denied. Allow location for this site in your browser, or enter the address manually.',
+        2: 'Your location could not be found. Check that location is turned on in your device settings.',
+        3: 'Finding your location took too long. Please try again.',
+    };
+
     form.querySelector('[data-locate]').addEventListener('click', (e) => {
         if (!navigator.geolocation) {
-            toast.error('Location is not available in this browser.');
+            toast.error('Location is not available in this browser. Enter the address manually.');
+            return;
+        }
+        if (!window.isSecureContext) {
+            toast.error('Location only works on https:// or http://localhost addresses. Enter the address manually.');
             return;
         }
         const restore = setBusy(e.currentTarget);
+        showLocateStatus('Finding your location…');
         navigator.geolocation.getCurrentPosition((pos) => {
             form.latitude.value = pos.coords.latitude.toFixed(6);
             form.longitude.value = pos.coords.longitude.toFixed(6);
+            ['latitude', 'longitude'].forEach((id) => { // clear earlier errors on these two fields only
+                form[id].classList.remove('invalid');
+                form[id].removeAttribute('aria-invalid');
+                form.querySelector(`#${id}-error`).hidden = true;
+                form.querySelector(`[data-hint-for="${id}"]`).hidden = false;
+            });
+            showLocateStatus(`Location added (accurate to about ${Math.round(pos.coords.accuracy)} m). Please still describe the place in the address.`);
+            toast.success('Your location was added to the report.');
             restore();
-        }, () => {
-            toast.error('Could not read your location. Enter the address manually.');
+        }, (err) => {
+            showLocateStatus('');
+            toast.error(LOCATION_ERRORS[err.code] ?? 'Could not read your location. Enter the address manually.');
             restore();
-        }, { timeout: 10000 });
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
     });
 
     form.addEventListener('submit', async (e) => {
