@@ -33,7 +33,6 @@ import com.rapidresq.citizen.service.priority.PriorityEngine;
 import com.rapidresq.citizen.service.priority.PriorityStrategyFactory;
 import com.rapidresq.common.event.IncidentReportedEvent;
 import com.rapidresq.common.exception.ForbiddenOperationException;
-import com.rapidresq.operator.repository.IncidentNoteRepository;
 import com.rapidresq.operator.repository.IncidentStatusHistoryRepository;
 import com.rapidresq.operator.service.IncidentAccessPolicy;
 import com.rapidresq.operator.service.IncidentLifecycleService;
@@ -63,8 +62,6 @@ class IncidentReportServiceTest {
     @Mock
     IncidentStatusHistoryRepository historyRepository;
     @Mock
-    IncidentNoteRepository noteRepository;
-    @Mock
     AssignmentRepository assignmentRepository;
     @Mock
     UserRepository userRepository;
@@ -88,10 +85,9 @@ class IncidentReportServiceTest {
         IncidentStateMachine machine = IncidentStateMachine.getInstance();
         IncidentAccessPolicy policy = new IncidentAccessPolicy(assignmentRepository, machine);
         Clock clock = Clock.fixed(Instant.parse("2026-03-01T12:00:00Z"), ZoneOffset.UTC);
-        reportService = new IncidentReportService(incidentRepository, historyRepository, noteRepository,
+        reportService = new IncidentReportService(incidentRepository, historyRepository,
                 assignmentRepository, userRepository, engine, lifecycle, policy, auditService, events, clock);
         lenient().when(historyRepository.findByIncidentIdOrderByChangedAtAscIdAsc(anyLong())).thenReturn(List.of());
-        lenient().when(noteRepository.findByIncidentIdOrderByCreatedAtAscIdAsc(anyLong())).thenReturn(List.of());
         lenient().when(assignmentRepository.findByIncidentIdOrderByAssignedAtDescIdDesc(anyLong())).thenReturn(List.of());
     }
 
@@ -114,7 +110,6 @@ class IncidentReportServiceTest {
         assertThat(response.priorityScore()).isEqualTo(15 + 35 + 30 + 8 + 5);
         // Citizens do not see the internal priority breakdown or notes.
         assertThat(response.priorityAssessment()).isNull();
-        assertThat(response.notes()).isNull();
         verify(lifecycle).recordCreation(any(), eq(citizen), any());
         verify(events).publishEvent(any(IncidentReportedEvent.class));
         verify(auditService).record(any(com.rapidresq.common.security.UserPrincipal.class), eq(AuditAction.INCIDENT_CREATED),

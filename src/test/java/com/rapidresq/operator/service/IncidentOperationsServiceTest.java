@@ -17,7 +17,6 @@ import com.rapidresq.admin.entity.Role;
 import com.rapidresq.admin.entity.User;
 import com.rapidresq.admin.repository.UserRepository;
 import com.rapidresq.admin.service.AuditService;
-import com.rapidresq.citizen.dto.IncidentDtos.NoteRequest;
 import com.rapidresq.citizen.dto.IncidentDtos.StatusChangeRequest;
 import com.rapidresq.citizen.entity.Incident;
 import com.rapidresq.citizen.entity.IncidentStatus;
@@ -29,7 +28,6 @@ import com.rapidresq.citizen.service.priority.PriorityEngine;
 import com.rapidresq.citizen.service.priority.PriorityStrategyFactory;
 import com.rapidresq.common.exception.BadRequestException;
 import com.rapidresq.common.exception.ForbiddenOperationException;
-import com.rapidresq.operator.repository.IncidentNoteRepository;
 import com.rapidresq.operator.repository.IncidentStatusHistoryRepository;
 import com.rapidresq.rescueteam.repository.AssignmentRepository;
 
@@ -52,8 +50,6 @@ class IncidentOperationsServiceTest {
     IncidentRepository incidentRepository;
     @Mock
     IncidentStatusHistoryRepository historyRepository;
-    @Mock
-    IncidentNoteRepository noteRepository;
     @Mock
     AssignmentRepository assignmentRepository;
     @Mock
@@ -81,12 +77,11 @@ class IncidentOperationsServiceTest {
         IncidentStateMachine machine = IncidentStateMachine.getInstance();
         IncidentAccessPolicy policy = new IncidentAccessPolicy(assignmentRepository, machine);
         Clock clock = Clock.fixed(Instant.parse("2026-03-01T12:00:00Z"), ZoneOffset.UTC);
-        reportService = new IncidentReportService(incidentRepository, historyRepository, noteRepository,
+        reportService = new IncidentReportService(incidentRepository, historyRepository,
                 assignmentRepository, userRepository, engine, lifecycle, policy, auditService, events, clock);
-        operations = new IncidentOperationsService(incidentRepository, noteRepository, assignmentRepository,
-                userRepository, dispatchService, lifecycle, policy, reportService, auditService);
+        operations = new IncidentOperationsService(incidentRepository, userRepository, dispatchService, lifecycle,
+                policy, reportService);
         lenient().when(historyRepository.findByIncidentIdOrderByChangedAtAscIdAsc(anyLong())).thenReturn(List.of());
-        lenient().when(noteRepository.findByIncidentIdOrderByCreatedAtAscIdAsc(anyLong())).thenReturn(List.of());
         lenient().when(assignmentRepository.findByIncidentIdOrderByAssignedAtDescIdDesc(anyLong())).thenReturn(List.of());
     }
 
@@ -134,12 +129,5 @@ class IncidentOperationsServiceTest {
         Incident incident = stub(incident(50L, citizen, IncidentStatus.ASSIGNED));
         operations.changeStatus(principal(operator), 50L, new StatusChangeRequest(IncidentStatus.CANCELLED, "Caller withdrew"));
         verify(dispatchService).releaseActiveForIncident(eq(incident), any(), any());
-    }
-
-    @Test
-    void citizensCannotAddNotes() {
-        stub(incident(50L, citizen, IncidentStatus.REPORTED));
-        assertThatThrownBy(() -> operations.addNote(principal(citizen), 50L, new NoteRequest("hello")))
-                .isInstanceOf(ForbiddenOperationException.class);
     }
 }
