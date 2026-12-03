@@ -1,25 +1,33 @@
+# Settings for the Layer 1 integration tests (profile "test").
+# They use a real PostgreSQL database, not H2. Create it once (see .github/integration-tests/integration-test-plan.md):
+#   CREATE DATABASE rapidresq_test;
+# Hibernate creates the tables when the tests start and drops them when the tests finish.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/rapidresq_test}
+    username: ${TEST_DB_USERNAME:rapidresq}
+    password: ${TEST_DB_PASSWORD:rapidresq}
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  docker:
+    compose:
+      enabled: false
+
 app:
-  jwt:
-    secret: test-only-jwt-secret-for-integration-tests-0123456789
-    expiration: PT15M
   cors:
     allowed-origins: http://localhost:8080
   rate-limit:
-
+    # High limit so the tests are never throttled; the limiter itself has its own unit test.
     max-attempts: 1000
     window: PT1M
   seed:
     enabled: false
   dashboard:
+    # The tests share one application context, so cached dashboards must not leak between tests.
     cache-ttl: PT0S
-
-spring:
-  docker:
-    compose:
-      enabled: false
 
 logging:
   level:
     root: WARN
     com.rapidresq: INFO
-    org.testcontainers: INFO
