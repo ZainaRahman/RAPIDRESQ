@@ -11,6 +11,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -40,6 +41,7 @@ import com.rapidresq.rescueteam.repository.AssignmentRepository;
 import com.rapidresq.rescueteam.repository.RescueTeamRepository;
 
 @Component
+@Order(1) // before AdminBootstrap, which only adds an administrator when none exists
 @Profile("dev")
 @ConditionalOnProperty(prefix = "app.seed", name = "enabled", havingValue = "true")
 public class DevDataSeeder implements ApplicationRunner {
