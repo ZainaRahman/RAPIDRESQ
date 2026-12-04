@@ -44,6 +44,11 @@ services:
       # Use "dev" instead for a demo with the sample accounts and incidents.
       - key: SPRING_PROFILES_ACTIVE
         value: prod
+      # Enable Prometheus scraping; Spring Security requires the bearer token for every scrape.
+      - key: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+        value: health,info,prometheus
+      - key: PROMETHEUS_SCRAPE_TOKEN
+        sync: false
 
       # First administrator account, created on the first start (password: 8-72 characters, a letter and a digit).
       - key: ADMIN_EMAIL

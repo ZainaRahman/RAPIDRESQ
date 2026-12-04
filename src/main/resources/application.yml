@@ -69,6 +69,8 @@ app:
   rate-limit:
     max-attempts: ${AUTH_RATE_LIMIT_MAX_ATTEMPTS:10}
     window: ${AUTH_RATE_LIMIT_WINDOW:PT5M}
+  monitoring:
+    scrape-token: ${PROMETHEUS_SCRAPE_TOKEN:}
   seed:
     enabled: false
     reset: false

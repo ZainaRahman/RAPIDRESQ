@@ -7,6 +7,16 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:health,info}
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
 app:
   cors:
     # On Render the site's own address is used when CORS_ALLOWED_ORIGINS is not set.
