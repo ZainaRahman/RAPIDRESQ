@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: RAPIDRESQ
+    orgId: 1
+    folder: RAPIDRESQ
+    type: file
+    disableDeletion: true
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

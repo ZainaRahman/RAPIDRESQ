@@ -3,8 +3,11 @@ package com.rapidresq.common.config;
 import java.time.Duration;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -26,6 +29,7 @@ import com.rapidresq.admin.entity.User;
 import com.rapidresq.admin.repository.UserRepository;
 import com.rapidresq.common.security.AuthRateLimiter;
 import com.rapidresq.common.security.LoginRateLimitFilter;
+import com.rapidresq.common.security.MetricsScrapeTokenFilter;
 import com.rapidresq.common.security.RestAccessDeniedHandler;
 import com.rapidresq.common.security.RestAuthenticationEntryPoint;
 import com.rapidresq.common.security.SessionLoginHandler;
@@ -71,7 +75,10 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionLoginHandler loginHandler,
                                                    AuthRateLimiter rateLimiter, AuthService authService,
                                                    RestAuthenticationEntryPoint restEntryPoint,
-                                                   RestAccessDeniedHandler restAccessDenied) throws Exception {
+                                                   RestAccessDeniedHandler restAccessDenied,
+                                                   Environment environment,
+                                                   @Value("${app.monitoring.scrape-token:}") String scrapeToken)
+            throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/", "/login", "/register", "/css/**", "/js/**",
@@ -108,6 +115,10 @@ public class SecurityConfig {
                         .defaultAuthenticationEntryPointFor(restEntryPoint, API_REQUEST)
                         .defaultAccessDeniedHandlerFor(restAccessDenied, API_REQUEST))
                 .addFilterBefore(new LoginRateLimitFilter(rateLimiter), UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(new MetricsScrapeTokenFilter(scrapeToken,
+                                environment.acceptsProfiles(Profiles.of("dev"))
+                                        && !environment.acceptsProfiles(Profiles.of("prod"))),
+                        UsernamePasswordAuthenticationFilter.class)
                 .cors(Customizer.withDefaults())
                 .headers(headers -> headers
                         .frameOptions(frame -> frame.deny())
