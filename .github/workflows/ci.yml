@@ -51,7 +51,7 @@ jobs:
           TEST_DB_URL: jdbc:postgresql://localhost:5432/rapidresq_test
           TEST_DB_USERNAME: rapidresq
           TEST_DB_PASSWORD: rapidresq
-        run: chmod +x mvnw && ./mvnw --batch-mode --no-transfer-progress verify
+        run: mvn --batch-mode --no-transfer-progress verify
 
       - name: Upload test reports
         if: always()
