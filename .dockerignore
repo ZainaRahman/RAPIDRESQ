@@ -10,5 +10,6 @@ docs/
 .github/
 backend/
 compose.yaml
+monitoring/
 README.md
 COMMIT_PLAN.md

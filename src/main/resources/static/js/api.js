@@ -159,6 +159,10 @@ export const dashboardApi = {
     rescueTeam: () => get('/dashboard/rescue-team'),
 };
 
+export const monitoringApi = {
+    heartbeat: () => post('/monitoring/heartbeat'),
+};
+
 export const auditApi = {
     search: (params) => get('/audit-logs', params),
 };

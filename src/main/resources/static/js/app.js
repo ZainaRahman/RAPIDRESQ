@@ -3,7 +3,7 @@
  * Real authorization is enforced by the backend on every request; hiding a page here is a
  * usability feature, not a security control.
  */
-import { authApi, notificationApi, onSessionInvalid } from './api.js';
+import { authApi, monitoringApi, notificationApi, onSessionInvalid } from './api.js';
 import { icon } from './icons.js';
 import {
     ROLE_LABEL, buttonClasses, emptyState, esc, logo, spinner, timeAgo, toast,
@@ -21,6 +21,21 @@ const state = {
     shell: null,
     cleanups: [],
 };
+
+const HEARTBEAT_INTERVAL = 30000;
+
+async function sendPresenceHeartbeat() {
+    if (document.hidden) return;
+    try {
+        await monitoringApi.heartbeat();
+    } catch (error) {
+        console.warn('Presence heartbeat failed', error);
+    }
+}
+
+sendPresenceHeartbeat();
+window.setInterval(sendPresenceHeartbeat, HEARTBEAT_INTERVAL);
+document.addEventListener('visibilitychange', sendPresenceHeartbeat);
 
 /* ----------------------------------------------------------- Navigation */
 
