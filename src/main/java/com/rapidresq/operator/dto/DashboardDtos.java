@@ -37,8 +37,7 @@ public final class DashboardDtos {
 
     public record OperatorDashboard(long totalIncidents, long unverified, long criticalOrHighOpen,
                                     long awaitingAssignment, long activeResponses, long availableTeams, long activeTeams,
-                                    List<CountItem> byCategory, List<CountItem> byStatus, List<CountItem> openByPriority,
-                                    List<CountItem> dailyTrend, List<IncidentSummaryResponse> priorityQueue,
+                                    List<IncidentSummaryResponse> priorityQueue,
                                     List<ActivityItem> recentActivity) {
     }
 

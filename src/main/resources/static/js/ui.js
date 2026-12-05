@@ -101,14 +101,9 @@ const PRIORITY_STYLE = {
 };
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-const shortDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
 export function formatDateTime(iso) {
     return iso ? dateTime.format(new Date(iso)) : '—';
-}
-
-export function formatShortDate(isoDate) {
-    return shortDate.format(new Date(isoDate + (isoDate.length === 10 ? 'T00:00:00Z' : '')));
 }
 
 export function timeAgo(iso) {
@@ -369,56 +364,6 @@ export function distributionChart({ title, subtitle = '', data, labelFor, unit =
     return chartCard({ title, subtitle, iconName, data, labelFor, chart });
 }
 
-/** Daily incident volume; drawn to the container's real width by drawTrendCharts(). */
-export function trendChart({ title, data, iconName = 'trending-up' }) {
-    const total = data.reduce((s, d) => s + d.count, 0);
-    const subtitle = `${total} incident${total === 1 ? '' : 's'} in the last ${data.length} days (UTC)`;
-    const chart = `<div class="trend" role="img" aria-label="${esc(`${title}. Total ${total}.`)}" data-trend="${esc(JSON.stringify(data))}"></div>`;
-    return chartCard({ title, subtitle, iconName, data, labelFor: formatShortDate, chart });
-}
-
-export function drawTrendCharts(root) {
-    root.querySelectorAll('[data-trend]').forEach((box) => {
-        const data = JSON.parse(box.dataset.trend);
-        const width = Math.max(240, box.clientWidth);
-        const height = box.clientHeight || 224;
-        const pad = { top: 8, right: 12, bottom: 22, left: 30 };
-        const w = width - pad.left - pad.right;
-        const h = height - pad.top - pad.bottom;
-        const ticks = niceTicks(Math.max(0, ...data.map((d) => d.count)));
-        const top = ticks[ticks.length - 1] || 1;
-        const x = (i) => pad.left + (data.length <= 1 ? w / 2 : (i / (data.length - 1)) * w);
-        const y = (v) => pad.top + h - (v / top) * h;
-        const points = data.map((d, i) => `${x(i)},${y(d.count)}`).join(' ');
-        const area = `${pad.left},${pad.top + h} ${points} ${x(data.length - 1)},${pad.top + h}`;
-        const gridLines = ticks.map((t) => `<line x1="${pad.left}" x2="${pad.left + w}" y1="${y(t)}" y2="${y(t)}" stroke="var(--ink-700)" stroke-dasharray="2 4"/><text x="${pad.left - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('');
-        const step = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(w / 56))));
-        const last = data.length - 1;
-        // Regular ticks every `step` points, plus the final day; a regular tick too close to the final one is dropped.
-        const labels = data.map((d, i) => (i === last || (i % step === 0 && last - i >= Math.max(2, step)))
-            ? `<text x="${x(i)}" y="${height - 4}" text-anchor="middle">${esc(formatShortDate(d.key))}</text>` : '').join('');
-        box.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true"><defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--series-1)" stop-opacity="0.35"/><stop offset="100%" stop-color="var(--series-1)" stop-opacity="0"/></linearGradient></defs>${gridLines}<polygon points="${area}" fill="url(#trendFill)"/><polyline points="${points}" fill="none" stroke="var(--series-1)" stroke-width="2"/>${labels}<line data-cursor x1="0" x2="0" y1="${pad.top}" y2="${pad.top + h}" stroke="var(--ink-500)" stroke-width="1" visibility="hidden"/><circle data-dot r="5" fill="var(--series-1)" stroke="var(--ink-800)" stroke-width="2" visibility="hidden"/></svg>`;
-        const svg = box.querySelector('svg');
-        const cursor = svg.querySelector('[data-cursor]');
-        const dot = svg.querySelector('[data-dot]');
-        svg.addEventListener('mousemove', (e) => {
-            const rect = svg.getBoundingClientRect();
-            const px = e.clientX - rect.left;
-            const i = Math.max(0, Math.min(data.length - 1, Math.round(((px - pad.left) / w) * (data.length - 1))));
-            const d = data[i];
-            if (!d) return;
-            cursor.setAttribute('x1', x(i)); cursor.setAttribute('x2', x(i)); cursor.setAttribute('visibility', 'visible');
-            dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(d.count)); dot.setAttribute('visibility', 'visible');
-            showTip(box, x(i) + 12, y(d.count) - 10, formatShortDate(d.key), `${d.count} incident${d.count === 1 ? '' : 's'}`);
-        });
-        svg.addEventListener('mouseleave', () => {
-            cursor.setAttribute('visibility', 'hidden');
-            dot.setAttribute('visibility', 'hidden');
-            hideTip(box);
-        });
-    });
-}
-
 function showTip(container, left, top, label, value) {
     let tip = container.querySelector('.chart-tip');
     if (!tip) {
@@ -450,7 +395,6 @@ export function wireCharts(root) {
         card.querySelector('[data-pane="table"]').hidden = !showTable;
         toggle.querySelector('[data-when="chart"]').hidden = showTable;
         toggle.querySelector('[data-when="table"]').hidden = !showTable;
-        if (!showTable) drawTrendCharts(card);
     });
     root.addEventListener('mousemove', (e) => {
         const row = e.target.closest('.bar-row');

@@ -215,7 +215,10 @@ class IncidentLifecycleL1Test extends Layer1TestSupport {
                 .andExpect(jsonPath("$.totalIncidents").value(1))
                 .andExpect(jsonPath("$.unverified").value(1))
                 .andExpect(jsonPath("$.availableTeams").value(1))
-                .andExpect(jsonPath("$.dailyTrend.length()").value(14));
+                .andExpect(jsonPath("$.byCategory").doesNotExist())
+                .andExpect(jsonPath("$.byStatus").doesNotExist())
+                .andExpect(jsonPath("$.openByPriority").doesNotExist())
+                .andExpect(jsonPath("$.dailyTrend").doesNotExist());
         getAs("/api/v1/dashboard/citizen", citizen).andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalReports").value(1))
                 .andExpect(jsonPath("$.activeReports").value(1));

@@ -17,6 +17,7 @@ services:
     plan: free
     region: singapore
     healthCheckPath: /actuator/health
+    autoDeployTrigger: commit
     envVars:
       # Database connection (filled in by Render from the database above)
       - key: DATABASE_HOST

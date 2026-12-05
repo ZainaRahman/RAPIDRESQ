@@ -1,6 +1,5 @@
 package com.rapidresq.citizen.repository;
 
-import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -46,25 +45,10 @@ public interface IncidentRepository extends JpaRepository<Incident, Long>, JpaSp
     @Query("select i from Incident i where i.status in :statuses order by i.priorityScore desc, i.createdAt asc")
     List<Incident> findQueue(@Param("statuses") Collection<IncidentStatus> statuses, Pageable pageable);
 
-    @Query("select i.category as bucket, count(i) as total from Incident i group by i.category")
-    List<CountProjection> countByCategory();
-
     @Query("select i.status as bucket, count(i) as total from Incident i group by i.status")
     List<CountProjection> countGroupedByStatus();
 
     @Query("select i.status as bucket, count(i) as total from Incident i where i.reporter.id = :reporterId group by i.status")
     List<CountProjection> countGroupedByStatusForReporter(@Param("reporterId") Long reporterId);
-
-    @Query("select i.priority as bucket, count(i) as total from Incident i where i.status in :statuses group by i.priority")
-    List<CountProjection> countByPriorityForStatuses(@Param("statuses") Collection<IncidentStatus> statuses);
-
-    @Query(value = """
-            select to_char(date_trunc('day', created_at at time zone 'UTC'), 'YYYY-MM-DD') as bucket, count(*) as total
-            from incidents
-            where created_at >= :since
-            group by 1
-            order by 1
-            """, nativeQuery = true)
-    List<CountProjection> countPerDaySince(@Param("since") Instant since);
 
 }
