@@ -34,7 +34,6 @@ import com.rapidresq.common.security.RestAccessDeniedHandler;
 import com.rapidresq.common.security.RestAuthenticationEntryPoint;
 import com.rapidresq.common.security.SessionLoginHandler;
 import com.rapidresq.common.security.UserPrincipal;
-import com.rapidresq.common.service.AuthService;
 
 /**
  * Session-based security, as in the University Management System project:
@@ -73,7 +72,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SessionLoginHandler loginHandler,
-                                                   AuthRateLimiter rateLimiter, AuthService authService,
+                                                   AuthRateLimiter rateLimiter,
                                                    RestAuthenticationEntryPoint restEntryPoint,
                                                    RestAccessDeniedHandler restAccessDenied,
                                                    Environment environment,
@@ -103,13 +102,7 @@ public class SecurityConfig {
                         .failureHandler(loginHandler)
                         .permitAll())
                 .httpBasic(basic -> basic.authenticationEntryPoint(restEntryPoint))
-                .logout(logout -> logout
-                        .addLogoutHandler((request, response, authentication) -> {
-                            if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal user) {
-                                authService.recordLogout(user);
-                            }
-                        })
-                        .logoutSuccessUrl("/login?logout"))
+                .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
                 .csrf(csrf -> csrf.ignoringRequestMatchers(HAS_AUTHORIZATION_HEADER))
                 .exceptionHandling(errors -> errors
                         .defaultAuthenticationEntryPointFor(restEntryPoint, API_REQUEST)

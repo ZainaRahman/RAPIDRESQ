@@ -9,7 +9,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/** Stops a sign-in attempt before the password is checked when this client has failed too often recently. */
+/** Stops a sign-in attempt before the password is checked when this account has failed too often recently. */
 public class LoginRateLimitFilter extends OncePerRequestFilter {
 
     private final AuthRateLimiter rateLimiter;

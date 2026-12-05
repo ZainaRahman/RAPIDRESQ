@@ -72,7 +72,7 @@ class AuthenticationL1Test extends Layer1TestSupport {
     }
 
     @Test
-    void wrongPasswordOrWrongAccountTypeIsRefusedAndAudited() throws Exception {
+    void wrongPasswordOrWrongAccountTypeIsRefusedWithoutStoringAuthAuditEvents() throws Exception {
         createUser("citizen@example.com", Role.CITIZEN);
 
         assertThat(signIn("citizen@example.com", "WrongPass123", "CITIZEN").getResponse().getRedirectedUrl())
@@ -80,12 +80,17 @@ class AuthenticationL1Test extends Layer1TestSupport {
         assertThat(signIn("citizen@example.com", PASSWORD, "ADMIN").getResponse().getRedirectedUrl())
                 .isEqualTo("/login?error=role&role=ADMIN&actual=CITIZEN");
 
-        Integer failures = jdbc.queryForObject("select count(*) from audit_logs where action = 'LOGIN_FAILED'",
+        Integer authEntries = jdbc.queryForObject("select count(*) from audit_logs where entity_type in ('AUTH', 'USER')",
                 Integer.class);
-        assertThat(failures).isEqualTo(2);
-        String details = jdbc.queryForObject("select string_agg(coalesce(details, ''), ',') from audit_logs",
-                String.class);
-        assertThat(details).doesNotContain("WrongPass123");
+        assertThat(authEntries).isZero();
+
+        Boolean ipColumnExists = jdbc.queryForObject("""
+                select exists (
+                    select 1 from information_schema.columns
+                    where table_name = 'audit_logs' and column_name = 'ip_address'
+                )
+                """, Boolean.class);
+        assertThat(ipColumnExists).isFalse();
     }
 
     @Test

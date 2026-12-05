@@ -1,17 +1,6 @@
 package com.rapidresq.admin.entity;
 
 public enum AuditAction {
-    USER_REGISTERED,
-    LOGIN_SUCCEEDED,
-    LOGIN_FAILED,
-    LOGOUT,
-    PASSWORD_CHANGED,
-    PROFILE_UPDATED,
-    USER_CREATED,
-    USER_UPDATED,
-    USER_ROLE_CHANGED,
-    USER_ACTIVATED,
-    USER_DEACTIVATED,
     INCIDENT_CREATED,
     INCIDENT_STATUS_CHANGED,
     /** No longer recorded (operational notes were removed); kept so older audit entries still load. */

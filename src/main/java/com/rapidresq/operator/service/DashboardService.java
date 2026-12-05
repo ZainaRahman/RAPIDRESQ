@@ -1,6 +1,5 @@
 package com.rapidresq.operator.service;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +20,6 @@ import com.rapidresq.common.repository.CountProjection;
 import com.rapidresq.common.security.UserPrincipal;
 import com.rapidresq.operator.dto.DashboardDtos.ActivityItem;
 import com.rapidresq.operator.dto.DashboardDtos.CitizenDashboard;
-import com.rapidresq.operator.dto.DashboardDtos.CountItem;
 import com.rapidresq.operator.dto.DashboardDtos.OperatorDashboard;
 import com.rapidresq.operator.dto.DashboardDtos.RescueTeamDashboard;
 import com.rapidresq.operator.repository.IncidentStatusHistoryRepository;
@@ -71,7 +69,6 @@ public class DashboardService implements DashboardProvider {
         long resolved = byStatus.getOrDefault(IncidentStatus.RESOLVED.name(), 0L);
         return new CitizenDashboard(total, active, resolved, total - active - resolved,
                 notificationRepository.countByRecipientIdAndReadFalse(id),
-                complete(byStatus, IncidentStatus.values()),
                 incidentRepository.findTop5ByReporterIdOrderByCreatedAtDesc(id).stream()
                         .map(IncidentSummaryResponse::from).toList(),
                 historyRepository.findRecentForReporter(id, PageRequest.of(0, 8)).stream()
@@ -121,15 +118,6 @@ public class DashboardService implements DashboardProvider {
             map.put(String.valueOf(row.getBucket()), row.getTotal());
         }
         return map;
-    }
-
-    /** Ensures every enum value appears (with zero) so charts have a stable shape. */
-    private static List<CountItem> complete(Map<String, Long> counts, Enum<?>[] values) {
-        List<CountItem> items = new ArrayList<>();
-        for (Enum<?> value : values) {
-            items.add(new CountItem(value.name(), counts.getOrDefault(value.name(), 0L)));
-        }
-        return items;
     }
 
     private static long sum(Map<String, Long> counts, Iterable<IncidentStatus> statuses) {

@@ -10,8 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.rapidresq.admin.dto.UserDtos.CreateUserRequest;
 import com.rapidresq.admin.dto.UserDtos.UpdateUserRequest;
 import com.rapidresq.admin.dto.UserDtos.UserResponse;
-import com.rapidresq.admin.entity.AuditAction;
-import com.rapidresq.admin.entity.AuditEntity;
 import com.rapidresq.admin.entity.Role;
 import com.rapidresq.admin.entity.User;
 import com.rapidresq.admin.repository.UserRepository;
@@ -24,8 +22,6 @@ import com.rapidresq.common.web.PageResponse;
 import com.rapidresq.rescueteam.entity.RescueTeam;
 import com.rapidresq.rescueteam.repository.RescueTeamRepository;
 
-import static com.rapidresq.admin.service.AuditService.details;
-
 
 @Service
 public class UserService {
@@ -33,14 +29,12 @@ public class UserService {
     private final UserRepository userRepository;
     private final RescueTeamRepository teamRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AuditService auditService;
 
     public UserService(UserRepository userRepository, RescueTeamRepository teamRepository,
-                       PasswordEncoder passwordEncoder, AuditService auditService) {
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.teamRepository = teamRepository;
         this.passwordEncoder = passwordEncoder;
-        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -64,16 +58,12 @@ public class UserService {
                 AuthService.blankToNull(request.phone()), request.role());
         user.setTeam(resolveTeam(request.role(), request.teamId()));
         userRepository.save(user);
-        auditService.record(admin, AuditAction.USER_CREATED, AuditEntity.USER, user.getId(),
-                details("email", email, "role", request.role(), "teamId", request.teamId()));
         return UserResponse.from(user);
     }
 
     @Transactional
     public UserResponse update(UserPrincipal admin, Long id, UpdateUserRequest request) {
         User user = load(id);
-        Role previousRole = user.getRole();
-        Long previousTeam = user.getTeamIdOrNull();
         if (user.getId().equals(admin.id()) && request.role() != Role.ADMIN) {
             throw new BusinessRuleException("SELF_DEMOTION", "Administrators cannot remove their own admin role");
         }
@@ -81,12 +71,6 @@ public class UserService {
         user.setPhone(AuthService.blankToNull(request.phone()));
         user.setRole(request.role());
         user.setTeam(resolveTeam(request.role(), request.teamId()));
-        if (previousRole != request.role()) {
-            auditService.record(admin, AuditAction.USER_ROLE_CHANGED, AuditEntity.USER, id,
-                    details("from", previousRole, "to", request.role()));
-        }
-        auditService.record(admin, AuditAction.USER_UPDATED, AuditEntity.USER, id,
-                details("teamFrom", previousTeam, "teamTo", request.teamId()));
         return UserResponse.from(user);
     }
 
@@ -98,8 +82,6 @@ public class UserService {
         }
         if (user.isActive() != active) {
             user.setActive(active);
-            auditService.record(admin, active ? AuditAction.USER_ACTIVATED : AuditAction.USER_DEACTIVATED,
-                    AuditEntity.USER, id, null);
         }
         return UserResponse.from(user);
     }

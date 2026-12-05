@@ -159,14 +159,12 @@ function userEditor(user, onSaved) {
 /* -------------------------------------------------------------- Audit log */
 
 const ACTIONS = [
-    'USER_REGISTERED', 'LOGIN_SUCCEEDED', 'LOGIN_FAILED', 'LOGOUT', 'PASSWORD_CHANGED', 'PROFILE_UPDATED',
-    'USER_CREATED', 'USER_UPDATED', 'USER_ROLE_CHANGED', 'USER_ACTIVATED', 'USER_DEACTIVATED',
     'INCIDENT_CREATED', 'INCIDENT_STATUS_CHANGED',
     'ASSIGNMENT_CREATED', 'ASSIGNMENT_REASSIGNED', 'ASSIGNMENT_ACKNOWLEDGED', 'ASSIGNMENT_STARTED',
     'ASSIGNMENT_COMPLETED', 'ASSIGNMENT_RELEASED', 'TEAM_CREATED', 'TEAM_UPDATED', 'TEAM_AVAILABILITY_CHANGED',
     'TEAM_DEACTIVATED',
 ];
-const ENTITIES = ['AUTH', 'USER', 'INCIDENT', 'ASSIGNMENT', 'RESCUE_TEAM'];
+const ENTITIES = ['INCIDENT', 'ASSIGNMENT', 'RESCUE_TEAM'];
 
 function formatDetails(details) {
     if (!details) return '—';
@@ -183,7 +181,7 @@ export function auditLogPage(ctx) {
 
     ctx.root.innerHTML = `${pageHeader({
         title: 'Audit log',
-        subtitle: 'Append-only record of security-relevant and operational actions. Entries cannot be edited or deleted.',
+        subtitle: 'Operational history of incidents, dispatches and rescue teams.',
     })}
   <section class="card card-pad-sm mb-4 audit-filter">
     <select class="select" data-f="action" aria-label="Filter by action"><option value="">All actions</option>${options(ACTIONS)}</select>
@@ -201,13 +199,12 @@ export function auditLogPage(ctx) {
                 results.innerHTML = emptyState({ iconName: 'scroll-text', title: 'No audit entries match' });
                 return;
             }
-            results.innerHTML = `<div class="table-scroll"><table class="table table-wide" style="min-width:900px"><thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead><tbody>${data.content.map((a) => `<tr style="vertical-align:top">
+            results.innerHTML = `<div class="table-scroll"><table class="table table-wide" style="min-width:760px"><thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Entity</th><th>Details</th></tr></thead><tbody>${data.content.map((a) => `<tr style="vertical-align:top">
         <td class="nowrap muted">${esc(formatDateTime(a.createdAt))}</td>
         <td class="audit-action">${esc(a.action)}</td>
         <td style="color:var(--ink-200)">${esc(a.actorEmail ?? 'anonymous')}</td>
         <td class="nowrap" style="color:var(--ink-300)">${esc(humanize(a.entityType))} ${a.entityId ? `<span class="mono text-xs">#${esc(a.entityId)}</span>` : ''}</td>
         <td class="audit-details">${esc(formatDetails(a.details))}</td>
-        <td class="mono text-xs faint">${esc(a.ipAddress ?? '—')}</td>
       </tr>`).join('')}</tbody></table></div>${pagination(data.page, data.totalPages, data.totalElements)}`;
         } catch (e) {
             if (results.isConnected) results.innerHTML = errorState(e.message);

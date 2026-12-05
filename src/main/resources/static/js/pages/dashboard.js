@@ -1,9 +1,9 @@
 /* Role dashboards: citizen, operator command center and rescue team. Administrators start on Users & roles. */
 import { dashboardApi } from '../api.js';
 import {
-    STATUS_LABEL, activityFeed, assignmentBadge, availabilityBadge, cardHeader, categoryIcon,
-    distributionChart, errorState, esc, formatDateTime, humanize, incidentList, linkButton,
-    pageHeader, priorityBadge, reference, spinner, statTile, timeAgo, wireCharts,
+    activityFeed, assignmentBadge, availabilityBadge, cardHeader, categoryIcon,
+    errorState, esc, formatDateTime, humanize, incidentList, linkButton,
+    pageHeader, priorityBadge, reference, spinner, statTile, timeAgo,
 } from '../ui.js';
 
 const POLL = 30000;
@@ -26,17 +26,13 @@ export function dashboardPage(ctx) {
     };
     const { load, view, label } = views[user.role];
     let loaded = false;
-    wireCharts(ctx.root);
 
     const refresh = async () => {
         if (!loaded) ctx.root.innerHTML = spinner(label);
         try {
             const data = await load();
             if (!ctx.root.isConnected) return;
-            // Keep any chart the user switched to table view while auto-refreshing.
-            const tables = [...ctx.root.querySelectorAll('[data-chart-toggle][aria-pressed="true"]')].map((t) => t.closest('[data-chart-card]').querySelector('h2').textContent);
             ctx.root.innerHTML = view(data);
-            tables.forEach((title) => [...ctx.root.querySelectorAll('[data-chart-card]')].find((c) => c.querySelector('h2').textContent === title)?.querySelector('[data-chart-toggle]').click());
             loaded = true;
         } catch (e) {
             if (!loaded && ctx.root.isConnected) ctx.root.innerHTML = errorState(e.message);
@@ -66,8 +62,7 @@ function citizenView(data, name) {
     <section class="card">${cardHeader({ title: 'Recent reports', iconName: 'clipboard-list', action: '<a href="/app/incidents" class="card-link">View all</a>' })}
       ${incidentList(data.recentReports, { emptyTitle: 'You have not reported any incidents', emptyDescription: 'If you witness an emergency, use “Report emergency” to alert the operators.' })}</section>
     <section class="card">${cardHeader({ title: 'Status timeline', subtitle: 'Latest updates on your reports', iconName: 'clock' })}${activityFeed(data.recentActivity)}</section>
-  </div>
-  <div class="mt-6">${distributionChart({ title: 'My reports by status', data: data.byStatus, labelFor: (k) => STATUS_LABEL[k] ?? humanize(k) })}</div>`;
+  </div>`;
 }
 
 /* ----------------------------------------------------------------- Operator */

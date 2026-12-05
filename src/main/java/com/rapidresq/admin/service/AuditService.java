@@ -18,7 +18,6 @@ import com.rapidresq.admin.entity.AuditAction;
 import com.rapidresq.admin.entity.AuditLog;
 import com.rapidresq.admin.entity.User;
 import com.rapidresq.admin.repository.AuditLogRepository;
-import com.rapidresq.common.security.ClientIp;
 import com.rapidresq.common.security.UserPrincipal;
 import com.rapidresq.common.web.PageResponse;
 
@@ -67,17 +66,10 @@ public class AuditService {
                 entityId, details);
     }
 
-    @Transactional
-    public void recordAnonymous(String attemptedEmail, AuditAction action, String entityType,
-                                Map<String, Object> details) {
-        write(null, attemptedEmail, action, entityType, null, details);
-    }
-
     private void write(Long actorId, String actorEmail, AuditAction action, String entityType, Object entityId,
                        Map<String, Object> details) {
         repository.save(new AuditLog(actorId, actorEmail, action, entityType,
-                entityId == null ? null : String.valueOf(entityId), serialize(details), ClientIp.current(),
-                clock.instant()));
+                entityId == null ? null : String.valueOf(entityId), serialize(details), clock.instant()));
     }
 
     String serialize(Map<String, Object> details) {
