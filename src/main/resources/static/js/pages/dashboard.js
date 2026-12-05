@@ -1,9 +1,9 @@
 /* Role dashboards: citizen, operator command center and rescue team. Administrators start on Users & roles. */
 import { dashboardApi } from '../api.js';
 import {
-    CATEGORY_LABEL, STATUS_LABEL, activityFeed, assignmentBadge, availabilityBadge, cardHeader, categoryIcon,
-    distributionChart, drawTrendCharts, errorState, esc, formatDateTime, humanize, incidentList, linkButton,
-    pageHeader, priorityBadge, reference, spinner, statTile, timeAgo, trendChart, wireCharts,
+    STATUS_LABEL, activityFeed, assignmentBadge, availabilityBadge, cardHeader, categoryIcon,
+    distributionChart, errorState, esc, formatDateTime, humanize, incidentList, linkButton,
+    pageHeader, priorityBadge, reference, spinner, statTile, timeAgo, wireCharts,
 } from '../ui.js';
 
 const POLL = 30000;
@@ -37,7 +37,6 @@ export function dashboardPage(ctx) {
             const tables = [...ctx.root.querySelectorAll('[data-chart-toggle][aria-pressed="true"]')].map((t) => t.closest('[data-chart-card]').querySelector('h2').textContent);
             ctx.root.innerHTML = view(data);
             tables.forEach((title) => [...ctx.root.querySelectorAll('[data-chart-card]')].find((c) => c.querySelector('h2').textContent === title)?.querySelector('[data-chart-toggle]').click());
-            drawTrendCharts(ctx.root);
             loaded = true;
         } catch (e) {
             if (!loaded && ctx.root.isConnected) ctx.root.innerHTML = errorState(e.message);
@@ -45,9 +44,6 @@ export function dashboardPage(ctx) {
     };
 
     ctx.root.addEventListener('click', (e) => { if (e.target.closest('[data-retry]')) refresh(); });
-    const onResize = () => drawTrendCharts(ctx.root);
-    window.addEventListener('resize', onResize);
-    ctx.onCleanup(() => window.removeEventListener('resize', onResize));
     ctx.poll(refresh, POLL);
     refresh();
 }
@@ -99,12 +95,6 @@ function operatorView(data) {
     <section class="card">${cardHeader({ title: 'Priority queue', subtitle: 'Open reports awaiting verification or dispatch, highest score first', iconName: 'shield-alert', action: '<a href="/app/incidents" class="card-link">Full queue</a>' })}
       ${incidentList(data.priorityQueue, { showReporter: true, emptyTitle: 'Queue is clear', emptyDescription: 'No reports are waiting for verification or dispatch.' })}</section>
     <section class="card">${cardHeader({ title: 'Recent activity', iconName: 'clock' })}${activityFeed(data.recentActivity)}</section>
-  </div>
-  <div class="two-col mt-6">
-    ${trendChart({ title: 'Incident volume', data: data.dailyTrend })}
-    ${distributionChart({ title: 'Incidents by category', subtitle: 'All time', data: data.byCategory, labelFor: (k) => CATEGORY_LABEL[k] ?? humanize(k) })}
-    ${distributionChart({ title: 'Incidents by status', subtitle: 'All time', data: data.byStatus, labelFor: (k) => STATUS_LABEL[k] ?? humanize(k), color: 'var(--series-2)' })}
-    ${distributionChart({ title: 'Open incidents by priority', data: data.openByPriority, labelFor: humanize, color: 'var(--series-3)', iconName: 'alert-octagon' })}
   </div>`;
 }
 

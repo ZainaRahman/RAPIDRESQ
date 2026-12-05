@@ -1,9 +1,5 @@
 package com.rapidresq.operator.service;
 
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -17,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rapidresq.citizen.dto.IncidentDtos.IncidentSummaryResponse;
-import com.rapidresq.citizen.entity.IncidentCategory;
 import com.rapidresq.citizen.entity.IncidentStatus;
 import com.rapidresq.citizen.entity.PriorityLevel;
 import com.rapidresq.citizen.repository.IncidentRepository;
@@ -49,26 +44,22 @@ import com.rapidresq.rescueteam.service.RescueTeamService;
 @Transactional(readOnly = true)
 public class DashboardService implements DashboardProvider {
 
-    private static final int TREND_DAYS = 14;
-
     private final IncidentRepository incidentRepository;
     private final IncidentStatusHistoryRepository historyRepository;
     private final AssignmentRepository assignmentRepository;
     private final RescueTeamRepository teamRepository;
     private final RescueTeamService teamService;
     private final NotificationRepository notificationRepository;
-    private final Clock clock;
 
     public DashboardService(IncidentRepository incidentRepository, IncidentStatusHistoryRepository historyRepository,
                             AssignmentRepository assignmentRepository, RescueTeamRepository teamRepository,
-                            RescueTeamService teamService, NotificationRepository notificationRepository, Clock clock) {
+                            RescueTeamService teamService, NotificationRepository notificationRepository) {
         this.incidentRepository = incidentRepository;
         this.historyRepository = historyRepository;
         this.assignmentRepository = assignmentRepository;
         this.teamRepository = teamRepository;
         this.teamService = teamService;
         this.notificationRepository = notificationRepository;
-        this.clock = clock;
     }
 
     @Override
@@ -99,11 +90,6 @@ public class DashboardService implements DashboardProvider {
                 sum(byStatus, IncidentStatus.RESPONDING),
                 teamRepository.countByActiveTrueAndAvailability(TeamAvailability.AVAILABLE),
                 teamRepository.countByActiveTrue(),
-                complete(toMap(incidentRepository.countByCategory()), IncidentCategory.values()),
-                complete(byStatus, IncidentStatus.values()),
-                complete(toMap(incidentRepository.countByPriorityForStatuses(IncidentStatus.OPEN)),
-                        PriorityLevel.values()),
-                dailyTrend(),
                 incidentRepository.findQueue(EnumSet.of(IncidentStatus.REPORTED, IncidentStatus.VERIFIED),
                         PageRequest.of(0, 8)).stream().map(IncidentSummaryResponse::from).toList(),
                 historyRepository.findRecent(PageRequest.of(0, 10)).stream().map(ActivityItem::from).toList());
@@ -127,19 +113,6 @@ public class DashboardService implements DashboardProvider {
                 assignmentRepository.countByTeamIdAndStatus(teamId, AssignmentStatus.IN_PROGRESS),
                 assignmentRepository.countByTeamIdAndStatus(teamId, AssignmentStatus.COMPLETED),
                 assignmentRepository.countByTeamIdAndStatus(teamId, AssignmentStatus.RELEASED), recent);
-    }
-
-    /** Incidents created per UTC day for the last {@value #TREND_DAYS} days, including zero days. */
-    private List<CountItem> dailyTrend() {
-        LocalDate today = LocalDate.ofInstant(clock.instant(), ZoneOffset.UTC);
-        LocalDate start = today.minusDays(TREND_DAYS - 1L);
-        Map<String, Long> counts = toMap(incidentRepository
-                .countPerDaySince(start.atStartOfDay(ZoneOffset.UTC).toInstant()));
-        List<CountItem> result = new ArrayList<>();
-        for (LocalDate d = start; !d.isAfter(today); d = d.plus(1, ChronoUnit.DAYS)) {
-            result.add(new CountItem(d.toString(), counts.getOrDefault(d.toString(), 0L)));
-        }
-        return result;
     }
 
     private static Map<String, Long> toMap(List<CountProjection> rows) {
