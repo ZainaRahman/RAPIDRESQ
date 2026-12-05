@@ -6,7 +6,7 @@
 import { authApi, monitoringApi, notificationApi, onSessionInvalid } from './api.js';
 import { icon } from './icons.js';
 import {
-    ROLE_LABEL, buttonClasses, emptyState, esc, logo, spinner, timeAgo, toast,
+    ROLE_LABEL, buttonClasses, displayReference, emptyState, esc, logo, spinner, timeAgo, toast,
 } from './ui.js';
 import { landingPage, loginPage, registerPage } from './pages/public.js';
 import { dashboardPage } from './pages/dashboard.js';
@@ -267,7 +267,7 @@ function updateShell(path) {
     const parts = path.replace(/^\/app\/?/, '').split('/').filter(Boolean);
     const crumbs = parts.map((part, i) => {
         const href = `/app/${parts.slice(0, i + 1).join('/')}`;
-        const label = CRUMB_LABELS[part] ?? (/^\d+$/.test(part) ? `RR-${part.padStart(6, '0')}` : part);
+        const label = CRUMB_LABELS[part] ?? (/^\d+$/.test(part) ? displayReference(`RR-${part}`) : part);
         const last = i === parts.length - 1;
         return `<li>${icon('chevron-right', 14)}${last ? `<span aria-current="page" class="current">${esc(label)}</span>` : `<a href="${esc(href)}">${esc(label)}</a>`}</li>`;
     }).join('');

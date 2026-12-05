@@ -3,7 +3,7 @@ import { assignmentApi, errorMessage, teamApi } from '../api.js';
 import { icon } from '../icons.js';
 import {
     AVAILABILITY_LABEL, PHONE_RE, TEAM_TYPES, TEAM_TYPE_LABEL, assignmentBadge, availabilityBadge, button, cardHeader,
-    categoryIcon, emptyState, errorState, esc, field, formatDateTime, inlineAlert, openModal, options, pageHeader,
+    categoryIcon, displayReference, emptyState, errorState, esc, field, formatDateTime, inlineAlert, openModal, options, pageHeader,
     pagination, priorityBadge, rail, reference, setBusy, showErrors, spinner, timeAgo, toast,
 } from '../ui.js';
 
@@ -225,7 +225,7 @@ export function myTeamPage(ctx) {
         ctx.root.innerHTML = `${pageHeader({ eyebrow: availabilityBadge(t.availability), title: esc(t.name), subtitle: `${esc(TEAM_TYPE_LABEL[t.type] ?? t.type)} · ${esc(t.description ?? '')}` })}
     <div class="split-12">
       <section class="card">${cardHeader({ title: 'Availability', subtitle: 'Operators can only dispatch available teams', iconName: 'power-off' })}<div class="card-pad space-y-3">
-        ${dispatched ? inlineAlert('amber', `Your team is dispatched${t.activeAssignment ? ` to <a href="/app/incidents/${Number(t.activeAssignment.incidentId)}">${esc(t.activeAssignment.incidentReference)}</a>` : ''}. Availability can be changed once the assignment is resolved or released.`) : ''}
+        ${dispatched ? inlineAlert('amber', `Your team is dispatched${t.activeAssignment ? ` to <a href="/app/incidents/${Number(t.activeAssignment.incidentId)}">${esc(displayReference(t.activeAssignment.incidentReference))}</a>` : ''}. Availability can be changed once the assignment is resolved or released.`) : ''}
         <div class="avail-grid" role="radiogroup" aria-label="Team availability">${AVAILABILITY_OPTIONS.map(([value, label, text, iconName]) => {
             const selected = t.availability === value;
             return `<button type="button" role="radio" aria-checked="${selected}" class="avail-option ${selected ? 'selected' : ''}" data-set="${value}"${dispatched || selected || saving !== null ? ' disabled' : ''}>${icon(iconName, 20)}<span class="t">${esc(label)}</span><span class="s">${saving === value ? 'Saving…' : esc(text)}</span></button>`;

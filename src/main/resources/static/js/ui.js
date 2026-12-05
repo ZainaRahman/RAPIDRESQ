@@ -203,8 +203,14 @@ export function assignmentBadge(status) {
     return badge(ASSIGNMENT_TONE[status] ?? 'neutral', esc(ASSIGNMENT_LABEL[status] ?? humanize(status)));
 }
 
+export function displayReference(text) {
+    const value = String(text ?? '');
+    const match = /^RR-?(\d+)$/i.exec(value);
+    return match ? `#${match[1].replace(/^0+(?=\d)/, '')}` : value;
+}
+
 export function reference(text) {
-    return `<span class="ref">${esc(text)}</span>`;
+    return `<span class="ref">${esc(displayReference(text))}</span>`;
 }
 
 export function categoryIcon(category, size = '') {
@@ -305,7 +311,7 @@ export function incidentList(incidents, { emptyTitle, emptyDescription = '', sho
 
 export function activityFeed(items) {
     if (!items.length) return emptyState({ title: 'No activity yet' });
-    return `<ul class="divide">${items.map((a) => `<li class="activity"><span class="activity-dot" aria-hidden="true"></span><div class="activity-main"><p><a href="/app/incidents/${Number(a.incidentId)}" class="ref">${esc(a.incidentReference)}</a> <span class="muted">→</span> <span class="to">${esc(STATUS_LABEL[a.toStatus] ?? humanize(a.toStatus))}</span></p><p class="activity-sub">${esc(a.reason ?? a.incidentTitle)} · ${esc(a.actorName)} · ${esc(timeAgo(a.at))}</p></div></li>`).join('')}</ul>`;
+    return `<ul class="divide">${items.map((a) => `<li class="activity"><span class="activity-dot" aria-hidden="true"></span><div class="activity-main"><p><a href="/app/incidents/${Number(a.incidentId)}" class="ref">${esc(displayReference(a.incidentReference))}</a> <span class="muted">→</span> <span class="to">${esc(STATUS_LABEL[a.toStatus] ?? humanize(a.toStatus))}</span></p><p class="activity-sub">${esc(a.reason ?? a.incidentTitle)} · ${esc(a.actorName)} · ${esc(timeAgo(a.at))}</p></div></li>`).join('')}</ul>`;
 }
 
 export function statusTimeline(history) {
