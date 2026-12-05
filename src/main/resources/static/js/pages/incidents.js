@@ -5,7 +5,7 @@ import {
     CATEGORIES, CATEGORY_ICON, CATEGORY_LABEL, PRIORITIES, RECOMMENDED_TEAM_TYPES, SEVERITIES, STATUSES,
     STATUS_LABEL, TEAM_TYPE_LABEL, URGENCIES, assignmentBadge, availabilityBadge, button, buttonClasses, cardHeader,
     categoryIcon, errorState, esc, field, formatDateTime, humanize, incidentList, inlineAlert, linkButton,
-    openModal, options, pageHeader, pagination, priorityBadge, rail, reference, setBusy, showErrors,
+    openModal, options, pageHeader, pagination, priorityBadge, rail, displayReference, reference, setBusy, showErrors,
     spinner, statusBadge, statusTimeline, timeAgo, toast,
 } from '../ui.js';
 
@@ -149,7 +149,7 @@ export function reportIncidentPage(ctx) {
                 urgency: v.urgency,
                 peopleAffected: toNumberOrNull(v.peopleAffected ?? ''),
             });
-            toast.success(`Report ${created.reference} submitted — priority ${created.priority}.`);
+            toast.success(`Report ${displayReference(created.reference)} submitted — priority ${created.priority}.`);
             ctx.navigate(`/app/incidents/${Number(created.id)}`);
         } catch (err) {
             restore();
@@ -183,7 +183,7 @@ export function incidentListPage(ctx) {
     })}
   <section class="card card-pad-sm mb-4">
     <div class="filter-grid">
-      <div class="with-icon">${icon('search', 16)}<input class="input" data-q aria-label="Search incidents" placeholder="Search title, address or RR-000123" value="${esc(get('q'))}"></div>
+      <div class="with-icon">${icon('search', 16)}<input class="input" data-q aria-label="Search incidents" placeholder="Search title, address or report number" value="${esc(get('q'))}"></div>
       <select class="select" data-filter="status" aria-label="Filter by status"><option value="">All statuses</option>${options(STATUSES, STATUS_LABEL, get('status'))}</select>
       <select class="select" data-filter="category" aria-label="Filter by category"><option value="">All categories</option>${options(CATEGORIES, CATEGORY_LABEL, get('category'))}</select>
       <select class="select" data-filter="priority" aria-label="Filter by priority"><option value="">All priorities</option>${options(PRIORITIES, null, get('priority'))}</select>
@@ -482,7 +482,7 @@ function resolveDialog(onConfirm) {
 function assignTeamDialog(incident, reassign, onConfirm) {
     const dialog = openModal({
         title: reassign ? 'Reassign incident' : 'Dispatch a rescue team',
-        description: `${incident.reference} · ${incident.title}`,
+        description: `${displayReference(incident.reference)} · ${incident.title}`,
         body: `<div data-teams>${spinner('Loading teams')}</div>`,
         footer: button('Cancel', { variant: 'secondary', attrs: 'data-close' }) + button(reassign ? 'Reassign' : 'Dispatch team', { variant: 'danger', attrs: 'data-confirm', disabled: true }),
     });

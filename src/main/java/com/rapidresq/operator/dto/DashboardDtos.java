@@ -16,9 +16,6 @@ public final class DashboardDtos {
     private DashboardDtos() {
     }
 
-    public record CountItem(String key, long count) {
-    }
-
     public record ActivityItem(Long incidentId, String incidentReference, String incidentTitle,
                                IncidentStatus fromStatus, IncidentStatus toStatus, String actorName, Role actorRole, String reason,
                                Instant at) {
@@ -31,7 +28,7 @@ public final class DashboardDtos {
     }
 
     public record CitizenDashboard(long totalReports, long activeReports, long resolvedReports, long closedReports,
-                                   long unreadNotifications, List<CountItem> byStatus, List<IncidentSummaryResponse> recentReports,
+                                   long unreadNotifications, List<IncidentSummaryResponse> recentReports,
                                    List<ActivityItem> recentActivity) {
     }
 

@@ -6,9 +6,11 @@ import java.time.Instant;
 import java.time.ZoneId;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import com.rapidresq.common.exception.RateLimitExceededException;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -44,19 +46,27 @@ class AuthRateLimiterTest {
     @Test
     void blocksAfterMaxAttemptsWithinWindow() {
         for (int i = 0; i < 3; i++) {
-            limiter.assertAllowed("login:1.2.3.4");
-            limiter.recordAttempt("login:1.2.3.4");
+            limiter.assertAllowed("login:alice@example.com");
+            limiter.recordAttempt("login:alice@example.com");
         }
-        assertThatThrownBy(() -> limiter.assertAllowed("login:1.2.3.4"))
+        assertThatThrownBy(() -> limiter.assertAllowed("login:alice@example.com"))
                 .isInstanceOf(RateLimitExceededException.class);
     }
 
     @Test
     void keysAreIndependent() {
         for (int i = 0; i < 3; i++) {
-            limiter.recordAttempt("login:1.2.3.4");
+            limiter.recordAttempt("login:alice@example.com");
         }
-        assertThatCode(() -> limiter.assertAllowed("login:5.6.7.8")).doesNotThrowAnyException();
+        assertThatCode(() -> limiter.assertAllowed("login:bob@example.com")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void loginRateLimitKeyUsesNormalizedEmail() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setParameter("email", " Alice@Example.com ");
+
+        assertThat(SessionLoginHandler.rateLimitKey(request)).isEqualTo("login:alice@example.com");
     }
 
     @Test

@@ -137,8 +137,8 @@ class AuthorizationL1Test extends Layer1TestSupport {
         long adminId = userRepository.findByEmail("admin@it.local").orElseThrow().getId();
         send(patch("/api/v1/users/" + adminId + "/status"), admin, Map.of("active", false))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SELF_DEACTIVATION"));
-        getAs("/api/v1/audit-logs?action=USER_ROLE_CHANGED", admin).andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1));
+        getAs("/api/v1/audit-logs?entityType=USER", admin).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
     }
 
     @Test

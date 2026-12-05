@@ -1,7 +1,5 @@
 package com.rapidresq.admin.service;
 
-import static com.rapidresq.admin.service.AuditService.details;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,8 +11,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.rapidresq.admin.dto.UserDtos;
-import com.rapidresq.admin.entity.AuditAction;
-import com.rapidresq.admin.entity.AuditEntity;
 import com.rapidresq.admin.entity.Role;
 import com.rapidresq.admin.entity.User;
 import com.rapidresq.admin.repository.UserRepository;
@@ -32,18 +28,16 @@ public class AdminBootstrap implements ApplicationRunner {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AuditService auditService;
     private final String email;
     private final String password;
     private final String fullName;
 
-    public AdminBootstrap(UserRepository userRepository, PasswordEncoder passwordEncoder, AuditService auditService,
+    public AdminBootstrap(UserRepository userRepository, PasswordEncoder passwordEncoder,
                           @Value("${app.admin.email:}") String email,
                           @Value("${app.admin.password:}") String password,
                           @Value("${app.admin.name:System Administrator}") String fullName) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.auditService = auditService;
         this.email = User.normalizeEmail(email);
         this.password = password;
         this.fullName = fullName;
@@ -69,8 +63,6 @@ public class AdminBootstrap implements ApplicationRunner {
         }
         User admin = userRepository.save(new User(fullName.trim(), email, passwordEncoder.encode(password), null,
                 Role.ADMIN));
-        auditService.record(admin, AuditAction.USER_CREATED, AuditEntity.USER, admin.getId(),
-                details("role", Role.ADMIN, "source", "ADMIN_EMAIL"));
         log.info("Created the first administrator account {}", email);
     }
 }

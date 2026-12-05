@@ -2,8 +2,6 @@ package com.rapidresq.admin.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -15,7 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import com.rapidresq.admin.entity.AuditAction;
 import com.rapidresq.admin.entity.Role;
 import com.rapidresq.admin.entity.User;
 import com.rapidresq.admin.repository.UserRepository;
@@ -29,11 +26,8 @@ class AdminBootstrapTest {
     @Mock
     PasswordEncoder passwordEncoder;
 
-    @Mock
-    AuditService auditService;
-
     private AdminBootstrap bootstrap(String email, String password) {
-        return new AdminBootstrap(userRepository, passwordEncoder, auditService, email, password, " Site Admin ");
+        return new AdminBootstrap(userRepository, passwordEncoder, email, password, " Site Admin ");
     }
 
     @Test
@@ -51,7 +45,6 @@ class AdminBootstrapTest {
         assertThat(saved.getValue().getFullName()).isEqualTo("Site Admin");
         assertThat(saved.getValue().getRole()).isEqualTo(Role.ADMIN);
         assertThat(saved.getValue().getPasswordHash()).isEqualTo("hashed");
-        verify(auditService).record(any(User.class), eq(AuditAction.USER_CREATED), anyString(), any(), any());
     }
 
     @Test

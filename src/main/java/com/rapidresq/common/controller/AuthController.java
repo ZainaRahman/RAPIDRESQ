@@ -11,14 +11,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.rapidresq.admin.dto.UserDtos.RegisterRequest;
 import com.rapidresq.admin.dto.UserDtos.UserResponse;
-import com.rapidresq.common.security.ClientIp;
 import com.rapidresq.common.security.UserPrincipal;
 import com.rapidresq.common.service.AuthService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 /**
@@ -39,9 +37,8 @@ public class AuthController {
     @PostMapping("/register")
     @SecurityRequirements
     @Operation(summary = "Register a citizen account", description = "Public registration always creates a CITIZEN.")
-    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request,
-                                                 HttpServletRequest http) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request, ClientIp.of(http)));
+    public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
     }
 
     @GetMapping("/me")

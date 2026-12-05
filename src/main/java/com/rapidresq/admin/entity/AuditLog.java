@@ -42,9 +42,6 @@ public class AuditLog {
     @Column(columnDefinition = "TEXT")
     private String details;
 
-    @Column(name = "ip_address", length = 64)
-    private String ipAddress;
-
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -52,14 +49,13 @@ public class AuditLog {
     }
 
     public AuditLog(Long actorId, String actorEmail, AuditAction action, String entityType, String entityId,
-                    String details, String ipAddress, Instant createdAt) {
+                    String details, Instant createdAt) {
         this.actorId = actorId;
         this.actorEmail = actorEmail;
         this.action = action;
         this.entityType = entityType;
         this.entityId = entityId;
         this.details = details;
-        this.ipAddress = ipAddress;
         this.createdAt = createdAt;
     }
 
@@ -89,10 +85,6 @@ public class AuditLog {
 
     public String getDetails() {
         return details;
-    }
-
-    public String getIpAddress() {
-        return ipAddress;
     }
 
     public Instant getCreatedAt() {

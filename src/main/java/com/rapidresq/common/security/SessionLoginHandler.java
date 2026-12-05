@@ -2,7 +2,6 @@ package com.rapidresq.common.security;
 
 import java.io.IOException;
 
-import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
@@ -10,6 +9,7 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.stereotype.Component;
 
+import com.rapidresq.admin.entity.User;
 import com.rapidresq.admin.entity.Role;
 import com.rapidresq.common.service.AuthService;
 
@@ -39,7 +39,6 @@ public class SessionLoginHandler implements AuthenticationSuccessHandler, Authen
         rateLimiter.reset(rateLimitKey(request));
 
         if (chosenRole != null && chosenRole != user.role()) {
-            authService.recordRoleMismatch(user.email(), chosenRole);
             new SecurityContextLogoutHandler().logout(request, response, authentication);
             response.sendRedirect("/login?error=role&role=" + chosenRole + "&actual=" + user.role());
             return;
@@ -52,14 +51,12 @@ public class SessionLoginHandler implements AuthenticationSuccessHandler, Authen
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
                                         AuthenticationException exception) throws IOException {
         rateLimiter.recordAttempt(rateLimitKey(request));
-        String reason = exception instanceof DisabledException ? "ACCOUNT_DISABLED" : "BAD_CREDENTIALS";
-        authService.recordLoginFailure(request.getParameter("email"), reason);
         Role chosenRole = chosenRole(request);
         response.sendRedirect("/login?error" + (chosenRole == null ? "" : "&role=" + chosenRole));
     }
 
     static String rateLimitKey(HttpServletRequest request) {
-        return "login:" + ClientIp.of(request);
+        return "login:" + User.normalizeEmail(request.getParameter("email"));
     }
 
     private static Role chosenRole(HttpServletRequest request) {
