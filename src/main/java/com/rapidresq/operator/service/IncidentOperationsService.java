@@ -17,11 +17,6 @@ import com.rapidresq.common.exception.ForbiddenOperationException;
 import com.rapidresq.common.exception.ResourceNotFoundException;
 import com.rapidresq.common.security.UserPrincipal;
 
-/**
- * Operator side of incidents: verifying, rejecting or cancelling a report.
- * (A citizen may also cancel their own report here, before verification.)
- * Dispatch-related transitions (ASSIGNED, IN_PROGRESS, RESOLVED) are only reachable through the assignment workflow.
- */
 @Service
 public class IncidentOperationsService {
 
@@ -43,7 +38,7 @@ public class IncidentOperationsService {
         this.reportService = reportService;
     }
 
-    /** Verify, reject or cancel. */
+    
     @Transactional
     public IncidentDetailResponse changeStatus(UserPrincipal principal, Long id, StatusChangeRequest request) {
         Incident incident = load(id);

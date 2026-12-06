@@ -19,7 +19,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
-/** Operator actions on an incident. Shares the {@code /api/v1/incidents} base path with the reporting endpoints. */
 @RestController
 @RequestMapping("/api/v1/incidents")
 @Tag(name = "Incidents - operations", description = "Verify, reject, cancel and annotate incidents")

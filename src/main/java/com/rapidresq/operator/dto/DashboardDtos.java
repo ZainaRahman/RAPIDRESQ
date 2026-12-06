@@ -10,7 +10,7 @@ import com.rapidresq.operator.entity.IncidentStatusHistory;
 import com.rapidresq.rescueteam.dto.AssignmentResponse;
 import com.rapidresq.rescueteam.dto.TeamDtos.RescueTeamResponse;
 
-/** Aggregates computed from the database for each role-specific dashboard. */
+
 public final class DashboardDtos {
 
     private DashboardDtos() {

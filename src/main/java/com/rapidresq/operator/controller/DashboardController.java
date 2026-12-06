@@ -20,7 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Dashboards", description = "Role-specific statistics computed from live data")
 public class DashboardController {
 
-    /** Injected through the interface, so this is the CachingDashboardProxy (Proxy pattern). */
+    
     private final DashboardProvider service;
 
     public DashboardController(DashboardProvider service) {

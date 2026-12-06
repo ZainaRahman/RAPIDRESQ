@@ -31,12 +31,6 @@ import com.rapidresq.rescueteam.repository.AssignmentRepository;
 import com.rapidresq.rescueteam.repository.RescueTeamRepository;
 import com.rapidresq.rescueteam.service.RescueTeamService;
 
-/**
- * Builds role-specific dashboards from live database aggregates (no mock data).
- * <p>
- * Proxy pattern - <b>Real subject</b> (the lab's {@code RealImage}). Clients reach it only through
- * {@link CachingDashboardProxy}; {@code @Lazy} means it is created the first time the proxy needs it.
- */
 @Lazy
 @Service
 @Transactional(readOnly = true)
