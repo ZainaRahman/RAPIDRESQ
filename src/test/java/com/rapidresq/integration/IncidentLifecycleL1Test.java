@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** End-to-end incident lifecycle through the REST API, against PostgreSQL. */
+
 class IncidentLifecycleL1Test extends Layer1TestSupport {
 
     @Test
@@ -26,7 +26,7 @@ class IncidentLifecycleL1Test extends Layer1TestSupport {
         String crew = createUser("crew@it.local", Role.RESCUE_TEAM, team);
         String citizen = registerCitizen("citizen@it.local");
 
-        // 1. Citizen reports: server computes priority (15 + 25 + 30 + 8 + 5 = 83 -> CRITICAL)
+        
         long id = createIncident(citizen, "Warehouse fire");
         getAs("/api/v1/incidents/" + id, citizen)
                 .andExpect(status().isOk())
@@ -36,7 +36,7 @@ class IncidentLifecycleL1Test extends Layer1TestSupport {
                 .andExpect(jsonPath("$.reference").value(String.format("RR-%06d", id)))
                 .andExpect(jsonPath("$.allowedActions.length()").value(0));
 
-        // 2. Operator verifies and dispatches
+        
         send(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "VERIFIED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("VERIFIED"))
@@ -50,13 +50,13 @@ class IncidentLifecycleL1Test extends Layer1TestSupport {
         assertThat(teamRepository.findById(team.getId()).orElseThrow().getAvailability())
                 .isEqualTo(TeamAvailability.DISPATCHED);
 
-        // 3. Rescue team acknowledges and starts the response
+        
         send(post("/api/v1/assignments/" + assignmentId + "/acknowledge"), crew, null)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACKNOWLEDGED"));
         send(post("/api/v1/assignments/" + assignmentId + "/start"), crew, null)
                 .andExpect(status().isOk()).andExpect(jsonPath("$.incidentStatus").value("IN_PROGRESS"));
 
-        // 4. Rescue team resolves
+        
         send(post("/api/v1/assignments/" + assignmentId + "/resolve"), crew,
                 Map.of("resolutionNotes", "Fire extinguished, building handed over to owner."))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("COMPLETED"));
@@ -72,11 +72,11 @@ class IncidentLifecycleL1Test extends Layer1TestSupport {
         assertThat(teamRepository.findById(team.getId()).orElseThrow().getAvailability())
                 .isEqualTo(TeamAvailability.AVAILABLE);
 
-        // 5. Notifications were delivered (observer runs after commit) and audit trail persisted
+        
         getAs("/api/v1/notifications?unreadOnly=true", citizen).andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(5)); // received, verified, assigned, in progress, resolved
+                .andExpect(jsonPath("$.totalElements").value(5)); 
         getAs("/api/v1/notifications?unreadOnly=true", operator)
-                .andExpect(jsonPath("$.totalElements").value(3)); // new report, acknowledged, resolved
+                .andExpect(jsonPath("$.totalElements").value(3)); 
         Integer audits = jdbc.queryForObject(
                 "select count(*) from audit_logs where entity_type in ('INCIDENT', 'ASSIGNMENT')", Integer.class);
         assertThat(audits).isGreaterThanOrEqualTo(8);
@@ -165,16 +165,16 @@ class IncidentLifecycleL1Test extends Layer1TestSupport {
         String operator = createUser("operator@it.local", Role.OPERATOR);
         long id = createIncident(operator, "Gas leak");
 
-        // Cannot assign before verification
+        
         RescueTeam team = createTeam("Gas Team");
         send(post("/api/v1/assignments"), operator, Map.of("incidentId", id, "teamId", team.getId()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INCIDENT_NOT_ASSIGNABLE"));
-        // Dispatch statuses cannot be set directly
+        
         send(post("/api/v1/incidents/" + id + "/status"), operator, Map.of("status", "RESOLVED"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("USE_ASSIGNMENT_WORKFLOW"));
-        // Terminal states are final
+        
         send(post("/api/v1/incidents/" + id + "/status"), operator,
                 Map.of("status", "REJECTED", "reason", "Prank call confirmed"))
                 .andExpect(status().isOk());

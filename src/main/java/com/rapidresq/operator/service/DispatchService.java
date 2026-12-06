@@ -34,12 +34,7 @@ import com.rapidresq.rescueteam.repository.RescueTeamRepository;
 
 import static com.rapidresq.admin.service.AuditService.details;
 
-/**
- * Operator dispatch workflow: assigning (or reassigning) a rescue team and releasing a team when an incident is
- * cancelled. Multi-step operations (assignment + team availability + incident status + history + audit) run in one
- * transaction. Concurrent dispatches are serialised by a row lock on the team, and the database's partial unique
- * indexes guarantee at most one active assignment per incident and per team.
- */
+
 @Service
 public class DispatchService {
 
@@ -101,7 +96,7 @@ public class DispatchService {
             Assignment previous = current.get();
             previousTeamId = previous.getTeam().getId();
             release(previous, principal, "Reassigned: " + request.reassignReason().trim(), now);
-            // Flush the release before inserting, so the partial unique index sees the old row as inactive.
+            
             assignmentRepository.flush();
         }
 
@@ -121,7 +116,7 @@ public class DispatchService {
         return AssignmentResponse.from(assignment);
     }
 
-    /** Used when an incident is cancelled: ends the active assignment and frees the team. */
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void releaseActiveForIncident(Incident incident, UserPrincipal principal, String reason) {
         assignmentRepository.findFirstByIncidentIdAndStatusIn(incident.getId(), AssignmentStatus.ACTIVE)
@@ -139,7 +134,7 @@ public class DispatchService {
                         "reason", reason));
     }
 
-    /** Locks the involved team rows in ascending id order to avoid deadlocks; returns the target team. */
+    
     private RescueTeam lockTeams(Long targetTeamId, Long previousTeamId) {
         if (previousTeamId != null && previousTeamId < targetTeamId) {
             teamRepository.findByIdForUpdate(previousTeamId);

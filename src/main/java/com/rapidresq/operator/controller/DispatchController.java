@@ -18,7 +18,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
-/** Operators dispatch rescue teams. Shares the {@code /api/v1/assignments} base path with the team endpoints. */
 @RestController
 @RequestMapping("/api/v1/assignments")
 @Tag(name = "Assignments - dispatch", description = "Dispatching rescue teams to verified incidents")

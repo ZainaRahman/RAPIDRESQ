@@ -20,11 +20,7 @@ import com.rapidresq.operator.repository.IncidentStatusHistoryRepository;
 
 import static com.rapidresq.admin.service.AuditService.details;
 
-/**
- * The only component allowed to change an incident's status. Every transition is validated by the
- * {@link IncidentStateMachine}, appended to the status history, audited and published as a domain event -
- * all inside the caller's transaction ({@code MANDATORY}), so they succeed or fail together.
- */
+
 @Service
 public class IncidentLifecycleService {
 
@@ -55,7 +51,7 @@ public class IncidentLifecycleService {
         transitionAt(incident, target, actor, reason, clock.instant());
     }
 
-    /** Variant with an explicit timestamp, used by the development seeder to build realistic timelines. */
+    
     @Transactional(propagation = Propagation.MANDATORY)
     public void transitionAt(Incident incident, IncidentStatus target, User actor, String reason, Instant at) {
         IncidentStatus from = incident.getStatus();
@@ -66,7 +62,6 @@ public class IncidentLifecycleService {
             case RESOLVED -> incident.setResolvedAt(at);
             case REJECTED, CANCELLED -> incident.setStatusReason(reason);
             default -> {
-                // no additional timestamps
             }
         }
         historyRepository.save(new IncidentStatusHistory(incident, from, target, actor, reason, at));

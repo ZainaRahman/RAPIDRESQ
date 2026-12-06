@@ -30,13 +30,7 @@ import com.rapidresq.rescueteam.entity.RescueTeam;
 import com.rapidresq.rescueteam.entity.TeamType;
 import com.rapidresq.rescueteam.repository.RescueTeamRepository;
 
-/**
- * Base class for the Layer 1 integration tests (same idea as UserManagementL1Test in the University Management
- * System project): the whole application runs - controllers, security, services, repositories - against a real
- * PostgreSQL database (see application-test.yml). Hibernate creates the tables; each test starts with them empty.
- *
- * <p>Test users act like a REST client: every request sends HTTP Basic credentials (email + password).
- */
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -64,9 +58,7 @@ abstract class Layer1TestSupport {
                 + "users, rescue_teams RESTART IDENTITY CASCADE");
     }
 
-    // ---- test data --------------------------------------------------------------------------------
-
-    /** Saves a user directly in the database and returns the email to act as. */
+    
     protected String createUser(String email, Role role) {
         return createUser(email, role, null);
     }
@@ -82,7 +74,7 @@ abstract class Layer1TestSupport {
         return teamRepository.save(new RescueTeam(name, TeamType.GENERAL));
     }
 
-    /** Registers a citizen through the public API and returns the email to act as. */
+    
     protected String registerCitizen(String email) throws Exception {
         mvc.perform(post("/api/v1/auth/register").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content(toJson(Map.of("fullName", "Citizen " + email, "email", email, "password", PASSWORD))));
@@ -100,9 +92,7 @@ abstract class Layer1TestSupport {
         return read(result).get("id").asLong();
     }
 
-    // ---- HTTP helpers -----------------------------------------------------------------------------
-
-    /** Sends a JSON request as the given user (HTTP Basic), or anonymously when {@code asUser} is null. */
+    
     protected ResultActions send(MockHttpServletRequestBuilder request, String asUser, Object body) throws Exception {
         request.contentType(MediaType.APPLICATION_JSON);
         if (asUser != null) {

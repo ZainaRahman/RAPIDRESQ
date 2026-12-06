@@ -13,10 +13,7 @@ import com.rapidresq.common.security.UserPrincipal;
 import com.rapidresq.rescueteam.entity.Assignment;
 import com.rapidresq.rescueteam.repository.AssignmentRepository;
 
-/**
- * Resource-level authorization for incidents (ownership and team membership). Centralising these rules
- * keeps controllers thin and lets the same rules drive the {@code allowedActions} hint returned to clients.
- */
+
 @Component
 public class IncidentAccessPolicy {
 
@@ -50,7 +47,7 @@ public class IncidentAccessPolicy {
         return principal.isStaff() || isOwner(principal, incident) || isAssignedTeamMember(principal, incident);
     }
 
-    /** Internal details: operational notes, priority breakdown, dispatch history. */
+    
     public boolean canViewOperationalDetails(UserPrincipal principal, Incident incident) {
         return principal.isStaff() || isAssignedTeamMember(principal, incident);
     }
@@ -61,7 +58,6 @@ public class IncidentAccessPolicy {
         }
     }
 
-    /** Only operators and administrators may cancel, and only while the incident is still open. */
     public boolean canCancel(UserPrincipal principal, Incident incident) {
         return principal.isStaff() && !incident.getStatus().isTerminal();
     }
@@ -93,7 +89,7 @@ public class IncidentAccessPolicy {
                 case ACKNOWLEDGED -> actions.add(START);
                 case IN_PROGRESS -> actions.add(RESOLVE);
                 default -> {
-                    // no team action
+        
                 }
             }
         }

@@ -34,11 +34,9 @@ public final class IncidentStateMachine {
         TRANSITIONS.put(CANCELLED, EnumSet.noneOf(IncidentStatus.class));
     }
 
-    /** Private: prevents other classes from creating instances with {@code new}. */
     private IncidentStateMachine() {
     }
 
-    /** Global access point; creates the single instance on first use (lazy initialisation). */
     public static synchronized IncidentStateMachine getInstance() {
         if (instance == null) {
             instance = new IncidentStateMachine();

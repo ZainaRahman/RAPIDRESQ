@@ -4,7 +4,7 @@ spring:
   profiles:
     default: dev
   datasource:
-    # Either a full DB_URL (jdbc:postgresql://host:5432/name), or host, port and name separately (used on Render).
+    
     url: ${DB_URL:jdbc:postgresql://${DATABASE_HOST:localhost}:${DATABASE_PORT:5432}/${DATABASE_NAME:rapidresq}}
     username: ${DB_USERNAME:rapidresq}
     password: ${DB_PASSWORD:}
@@ -13,7 +13,6 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      # Hibernate creates and updates the tables from the entity classes (no SQL migration files).
       ddl-auto: update
     properties:
       hibernate:
@@ -21,7 +20,6 @@ spring:
           time_zone: UTC
   jackson:
     deserialization:
-      # Mass-assignment protection: reject request bodies containing fields the DTO does not declare.
       fail-on-unknown-properties: true
     serialization:
       write-dates-as-timestamps: false
@@ -30,9 +28,7 @@ server:
   port: ${PORT:8080}
   servlet:
     session:
-      # Signed-in browser sessions end after 60 minutes without activity.
       timeout: ${SESSION_TIMEOUT:60m}
-  # Set to "native" or "framework" only when running behind a trusted reverse proxy.
   forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
   error:
     include-stacktrace: never
@@ -74,7 +70,6 @@ app:
   seed:
     enabled: false
     reset: false
-  # First administrator, created on start-up while no administrator exists (see AdminBootstrap).
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

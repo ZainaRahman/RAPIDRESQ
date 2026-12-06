@@ -17,20 +17,6 @@ import com.rapidresq.operator.dto.DashboardDtos.CitizenDashboard;
 import com.rapidresq.operator.dto.DashboardDtos.OperatorDashboard;
 import com.rapidresq.operator.dto.DashboardDtos.RescueTeamDashboard;
 
-/**
- * Proxy pattern - <b>Proxy</b> (the lab's {@code ProxyImage}).
- * <p>
- * Dashboards poll every 30 s and each one runs about ten aggregate queries. This proxy stands in for
- * {@link DashboardService} and controls access to it:
- * <ul>
- * <li><b>Virtual proxy</b> - like {@code ProxyImage}, the real subject is created only on first use
- * ({@code if (realService == null) ...}); {@code DashboardService} is a lazy bean.</li>
- * <li><b>Caching proxy</b> - like displaying an image that is already loaded, a result computed within the last
- * {@code app.dashboard.cache-ttl} (default 10 s) is returned without querying the database again.</li>
- * </ul>
- * Operator and admin dashboards are shared by all staff; citizen and rescue-team dashboards are cached per user.
- * A TTL of zero disables caching (used in integration tests).
- */
 @Primary
 @Component
 public class CachingDashboardProxy implements DashboardProvider {
@@ -40,7 +26,7 @@ public class CachingDashboardProxy implements DashboardProvider {
     private final Clock clock;
     private final Map<String, CachedValue> cache = new ConcurrentHashMap<>();
 
-    /** The real subject; null until the first dashboard request. */
+    
     private DashboardService realService;
 
     public CachingDashboardProxy(ObjectProvider<DashboardService> realServiceProvider,
@@ -64,8 +50,6 @@ public class CachingDashboardProxy implements DashboardProvider {
     public RescueTeamDashboard rescueTeam(UserPrincipal principal) {
         return cached("team:" + principal.teamId() + ":" + principal.id(), () -> realService().rescueTeam(principal));
     }
-
-    /** Lazily obtains the real subject, exactly like ProxyImage creating RealImage on first display(). */
     private synchronized DashboardService realService() {
         if (realService == null) {
             realService = realServiceProvider.getObject();
@@ -88,7 +72,7 @@ public class CachingDashboardProxy implements DashboardProvider {
         return value;
     }
 
-    /** Number of cached dashboards (used by tests). */
+    
     int cachedEntries() {
         return cache.size();
     }

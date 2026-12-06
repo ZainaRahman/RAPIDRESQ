@@ -35,27 +35,14 @@ import com.rapidresq.common.security.RestAuthenticationEntryPoint;
 import com.rapidresq.common.security.SessionLoginHandler;
 import com.rapidresq.common.security.UserPrincipal;
 
-/**
- * Session-based security, as in the University Management System project:
- * <ul>
- *   <li>Browsers sign in with the form on /login; Spring keeps the user in the HTTP session.</li>
- *   <li>REST clients (curl, Postman) send HTTP Basic credentials with each request instead.</li>
- *   <li>Passwords are hashed with BCrypt.</li>
- *   <li>Pages need a signed-in user (otherwise redirect to /login); the API answers 401/403 as JSON.</li>
- *   <li>CSRF protection stays on for browser requests.</li>
- * </ul>
- */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    /** Every request under /api/ is a REST call: answer with JSON instead of redirecting to the sign-in page. */
+    
     private static final RequestMatcher API_REQUEST = request -> request.getServletPath().startsWith("/api/");
 
-    /**
-     * Requests that carry their own credentials (HTTP Basic) cannot be forged by another website,
-     * so they do not need a CSRF token. Browser requests rely on the session cookie and still do.
-     */
+
     private static final RequestMatcher HAS_AUTHORIZATION_HEADER = request -> request.getHeader("Authorization") != null;
 
     @Bean
